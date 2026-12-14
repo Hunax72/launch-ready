@@ -1,4 +1,4 @@
-import portrait from '../assets/picsection2.webp'
+import portrait from '../assets/picsection 2.png'
 import useInView from '../hooks/useInView'
 import { PANEL } from './panel'
 
@@ -10,16 +10,10 @@ import { PANEL } from './panel'
 const u = (n) => `calc(${n} * var(--u))`
 const RED = '#d72638'
 
-// The copy card is laid out flat (760 × 411) and then put in perspective so
-// its corners land exactly where they are in Canva.
-const CARD_W = 760
-const CARD_H = 411
-const CARD_TRANSFORM = `translate(${u(195)}, ${u(227.5)}) scale(1.06972) perspective(${u(1856)}) rotateX(var(--proof-tilt-x, 0deg)) rotateY(calc(21.39deg + var(--proof-tilt-y, 0deg))) skewY(1.992deg)`
-
 // Dotted line from the card to the portrait, traced from the design.
 const LINE = [
-  [796, 636], [824, 683], [860, 709], [891, 716], [927, 700], [963, 678],
-  [989, 675], [1016, 680], [1079, 709], [1124, 725], [1159, 727], [1213, 698],
+  [770, 646], [814, 725], [861, 748], [894, 748], [928, 728], [967, 706],
+  [990, 707], [1020, 715], [1080, 744], [1138, 761], [1174, 758], [1216, 730],
 ]
 
 const PILLS = [
@@ -43,7 +37,7 @@ function smoothPath(points) {
 const LINE_PATH = smoothPath(LINE)
 
 export default function ProofSection() {
-  const [ref, inView] = useInView({ threshold: 0.35 })
+  const [ref, inView] = useInView({ threshold: 0.35, once: true })
 
   const tiltCard = (event) => {
     if (event.pointerType === 'touch' || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
@@ -51,8 +45,8 @@ export default function ProofSection() {
     const bounds = section.getBoundingClientRect()
     const x = (event.clientX - bounds.left) / bounds.width - 0.5
     const y = (event.clientY - bounds.top) / bounds.height - 0.5
-    section.style.setProperty('--proof-tilt-x', `${-y * 10}deg`)
-    section.style.setProperty('--proof-tilt-y', `${x * 16}deg`)
+    section.style.setProperty('--proof-tilt-x', `${-y * 4.8}deg`)
+    section.style.setProperty('--proof-tilt-y', `${x * 9}deg`)
   }
 
   const resetTilt = ({ currentTarget }) => {
@@ -60,14 +54,12 @@ export default function ProofSection() {
     currentTarget.style.removeProperty('--proof-tilt-y')
   }
 
-  // Blur-in entrance, staggered by step. Once in, `filter: none` (a leftover
-  // blur(0) would stop the glass pills from blurring what's behind them).
+  // Staggered entrance by step.
   const enter = (step, extra = '') => ({
     opacity: inView ? 1 : 0,
-    filter: inView ? 'none' : `blur(${u(12)})`,
     transform: `${extra} translateY(${inView ? '0px' : u(30)})`.trim(),
     transition:
-      'opacity 700ms ease-out, filter 800ms ease-out, transform 800ms cubic-bezier(0.2, 0.8, 0.2, 1)',
+      'opacity 700ms ease-out, transform 800ms cubic-bezier(0.2, 0.8, 0.2, 1)',
     transitionDelay: `${step * 120}ms`,
   })
 
@@ -78,39 +70,66 @@ export default function ProofSection() {
       className="relative w-full"
       onPointerMove={tiltCard}
       onPointerLeave={resetTilt}
-      style={{ '--u': 'calc(100cqw / 1920)', height: u(1080) }}
+      onPointerCancel={resetTilt}
+      style={{ '--u': 'calc(100cqw / 1920)', height: u(1000) }}
     >
-      {/* White panel; continues as HonestSection's shrinking panel */}
+      {/* The panel continues into HonestSection */}
       <div
-        className="proof-panel absolute"
+        className="intro-panel absolute"
         style={{
           left: u(PANEL.left),
           right: u(PANEL.right),
           top: u(27),
           // HonestSection's shrinking panel overlaps this edge (no seam)
-          bottom: 0,
+          bottom: -1,
           borderTopLeftRadius: u(PANEL.radius),
           borderTopRightRadius: u(PANEL.radius),
         }}
       />
 
-      {/* Portrait with the curved "It worked every Single Time" lettering */}
-      <img
-        src={portrait}
-        alt="Jenesia seated on the floor — it worked every single time"
-        className="absolute max-w-none mix-blend-multiply select-none"
-        style={{ left: u(1011), top: u(106), width: u(802), ...enter(1) }}
-      />
+      <div className="absolute inset-0" style={enter(1)}>
+        <div
+          aria-hidden="true"
+          className="absolute rounded-full"
+          style={{ left: u(1130), top: u(820), width: u(620), height: u(112), background: 'radial-gradient(ellipse, #23232360, transparent 69%)' }}
+        />
+        <img
+          src={portrait}
+          alt="Jenesia seated on the floor in a black blazer and burgundy boots"
+          className="absolute max-w-none select-none"
+          style={{ left: u(917), top: u(218), width: u(1000) }}
+        />
+        <svg
+          role="img"
+          aria-label="It worked every single time"
+          viewBox="0 0 1920 1080"
+          className="proof-lettering pointer-events-none absolute inset-0 w-full select-none"
+          style={{ height: u(1080) }}
+          fill="#777"
+        >
+          <defs>
+            <path id="proof-lettering-start" d="M1080 699 C1135 731 1198 686 1248 628" />
+            <path id="proof-lettering-every" d="M1265 623 Q1293 546 1334 467" />
+            <path id="proof-lettering-single" d="M1321 446 Q1381 329 1461 266" />
+            <path id="proof-lettering-time" d="M1445 268 Q1529 219 1626 236" />
+          </defs>
+          <text fontSize="50" textLength="174" lengthAdjust="spacingAndGlyphs"><textPath href="#proof-lettering-start">It worked</textPath></text>
+          <text fontSize="65" textLength="153" lengthAdjust="spacingAndGlyphs"><textPath href="#proof-lettering-every">every</textPath></text>
+          <text fontSize="84" textLength="196" lengthAdjust="spacingAndGlyphs"><textPath href="#proof-lettering-single">Single</textPath></text>
+          <text fontSize="88" textLength="166" lengthAdjust="spacingAndGlyphs"><textPath href="#proof-lettering-time">Time</textPath></text>
+        </svg>
+      </div>
 
       {/* Dotted connector, drawn on when the section comes into view */}
       <svg
         aria-hidden="true"
         viewBox="0 0 1920 1080"
-        className="pointer-events-none absolute inset-0 h-full w-full"
+        className="pointer-events-none absolute inset-0 w-full"
+        style={{ height: u(1080) }}
         data-drawn={inView || undefined}
       >
         <defs>
-          <linearGradient id="proof-line" gradientUnits="userSpaceOnUse" x1="796" y1="0" x2="1213" y2="0">
+          <linearGradient id="proof-line" gradientUnits="userSpaceOnUse" x1="770" y1="0" x2="1216" y2="0">
             <stop offset="0" stopColor="#c8192c" />
             <stop offset="0.35" stopColor="#6e0c16" />
             <stop offset="0.6" stopColor="#1c1c1c" />
@@ -140,29 +159,24 @@ export default function ProofSection() {
         />
       </svg>
 
-      {/* Copy card in perspective */}
-      <div className="absolute top-0 left-0" style={enter(0)}>
+      <div className="absolute" style={{ left: u(234), top: u(429), ...enter(0) }}>
         <article
-          className="proof-perspective-card absolute top-0 left-0 bg-white text-[#232323]"
+          className="proof-perspective-card bg-white text-[#232323]"
           style={{
-            width: u(CARD_W),
-            height: u(CARD_H),
-            transformOrigin: '0 0',
-            transform: CARD_TRANSFORM,
-            border: `${u(2.2)} solid #555555`,
-            borderRadius: u(18),
-            boxShadow: `0 ${u(8)} ${u(24)} rgba(0,0,0,0.06)`,
+            width: u(648),
+            padding: `${u(40)} ${u(38)} ${u(35)}`,
+            borderRadius: u(24),
           }}
         >
           {/* Avatars + 100+ badge */}
-          <div className="absolute flex items-center" style={{ left: u(31), top: u(34.5) }}>
+          <div className="flex items-center">
             {['#c9b49a', '#4b5563', '#8a6a52'].map((tone, i) => (
               <span
                 key={tone}
                 className="block rounded-full"
                 style={{
-                  width: u(43),
-                  height: u(43),
+                  width: u(39),
+                  height: u(39),
                   marginLeft: i ? u(-10.25) : 0,
                   background: `radial-gradient(circle at 50% 35%, #f3ddca 0 28%, ${tone} 29%)`,
                   boxShadow: `0 0 0 ${u(2)} #fff`,
@@ -186,57 +200,21 @@ export default function ProofSection() {
             </span>
           </div>
 
-          <p
-            className="absolute"
-            style={{
-              left: u(39),
-              top: u(105),
-              width: u(690),
-              fontSize: u(25),
-              lineHeight: u(30.75),
-              letterSpacing: '-0.035em',
-            }}
-          >
-            Now you just need to plug into the exact landing page system
-            I&rsquo;ve used to help 100+ creators sell their offers,
+          <p style={{ marginTop: u(24), fontSize: u(22.5), lineHeight: 1.26, letterSpacing: '-0.03em' }}>
+            Now you just need to plug into the exact landing page<br />
+            system I&rsquo;ve used to help 100+ creators sell their offers,<br />
             consistently and confidently.
           </p>
 
           <span
-            className="absolute block"
+            aria-hidden="true"
+            className="block"
             style={{
-              left: u(38.5),
-              top: u(216),
-              width: u(651.5),
+              marginTop: u(17),
               height: u(2),
               background: `linear-gradient(90deg, ${RED}, #e57885)`,
             }}
           />
-
-          <div
-            className="absolute"
-            style={{
-              left: u(38.5),
-              top: u(246.2),
-              fontSize: u(17),
-              lineHeight: u(22),
-              letterSpacing: '-0.02em',
-            }}
-          >
-            <p>
-              You already have the idea.
-              <br />
-              The offer.The expertise.
-            </p>
-            <p style={{ marginTop: u(21) }}>
-              But turning it all into something you&rsquo;re ready to launch?
-              That&rsquo;s another story.
-            </p>
-            <p style={{ marginTop: u(22) }}>
-              You don&rsquo;t have to figure out every Funnel, Sequences, and
-              Design on your own.
-            </p>
-          </div>
         </article>
       </div>
 
@@ -244,10 +222,10 @@ export default function ProofSection() {
       {PILLS.map((pill, i) => (
         <span
           key={pill.label}
-          className="absolute"
+          className="absolute z-10"
           style={{
             left: u(pill.left),
-            top: u(871.8),
+            top: u(907.8),
             width: u(pill.width),
             height: u(43.6),
             ...enter(3 + i),

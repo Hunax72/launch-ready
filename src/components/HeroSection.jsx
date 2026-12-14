@@ -384,7 +384,7 @@ export default function HeroSection({ onViewPortfolio }) {
       </div>
 
       {/* Vinyl sound switch, top left */}
-      <div className="hero-fade absolute z-40" style={{ ...fade(0), left: u(-30), top: u(-34) }}>
+      <div className="hero-fade absolute z-40" style={{ ...fade(0), left: u(-21), top: u(-23.8) }}>
         <button
           type="button"
           onClick={() => {

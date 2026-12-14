@@ -173,8 +173,7 @@ export default function GuessSection() {
             alt="Four poses of Jenesia Red, from reclining on the floor to reading in a chair"
             width={4175}
             height={2349}
-            loading="lazy"
-            decoding="async"
+            decoding="sync"
             className="absolute inset-0 h-full w-full select-none"
           />
           <GlossyRope

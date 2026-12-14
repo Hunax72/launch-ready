@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import useInView from '../hooks/useInView'
 import portrait from '../assets/picsection5.webp'
+import { PLATE_PIN, PLATE_STEP } from './plate'
 import { SPLIT, STRING, STRING_BOTTOM, STRING_TOP, stringTip } from './fateString'
 import RedString from './RedString'
 
@@ -17,8 +18,6 @@ import RedString from './RedString'
 const u = (n) => `calc(${n} * var(--u))`
 
 const HEIGHT = 940
-// Scroll distance (Canva px) each item stays open while the section is pinned.
-const STEP = 360
 
 // Items 02–04's descriptions are drafts (only 01's is in the Canva design).
 const ITEMS = [
@@ -56,8 +55,6 @@ const ITEMS = [
   },
 ]
 
-const PIN = STEP * ITEMS.length // pinned scroll: one step per item
-
 const HEADING = { size: 57, lineHeight: 62 }
 const SCRIPT_SIZE = 59
 const TITLE = { size: 48, lineHeight: 51 }
@@ -76,7 +73,7 @@ export default function PlateSection() {
     const wrap = wrapRef.current
     const unit = wrap.getBoundingClientRect().width / 1920
     // (negative when the section is shorter than the screen: it pins early)
-    return { start: HEIGHT * unit - window.innerHeight, step: STEP * unit }
+    return { start: HEIGHT * unit - window.innerHeight, step: PLATE_STEP * unit }
   }
 
   useEffect(() => {
@@ -126,13 +123,12 @@ export default function PlateSection() {
     })
   }
 
-  // Blur-in entrance, staggered by step (replays when you scroll back).
+  // Staggered entrance by step (replays when you scroll back).
   const enter = (step) => ({
     opacity: inView ? 1 : 0,
-    filter: inView ? 'none' : `blur(${u(12)})`,
     transform: `translateY(${inView ? '0px' : u(30)})`,
     transition:
-      'opacity 700ms ease-out, filter 800ms ease-out, transform 800ms cubic-bezier(0.2, 0.8, 0.2, 1)',
+      'opacity 700ms ease-out, transform 800ms cubic-bezier(0.2, 0.8, 0.2, 1)',
     transitionDelay: `${step * 110}ms`,
   })
 
@@ -140,7 +136,7 @@ export default function PlateSection() {
     <div
       ref={wrapRef}
       className="relative w-full"
-      style={{ '--u': 'calc(100cqw / 1920)', height: u(HEIGHT + PIN) }}
+      style={{ '--u': 'calc(100cqw / 1920)', height: u(HEIGHT + PLATE_PIN) }}
     >
       <section
         ref={ref}
@@ -153,30 +149,7 @@ export default function PlateSection() {
         }}
       >
         <div className="pointer-events-none absolute right-0 bottom-0 overflow-hidden select-none" style={{ width: u(755) }}>
-          <svg width="0" height="0" aria-hidden="true" className="absolute">
-            <defs>
-              <filter id="plate-edge-soften" x="-50%" y="-50%" width="200%" height="200%">
-                <feGaussianBlur stdDeviation=".045" />
-              </filter>
-              <mask id="plate-portrait-sharp" maskContentUnits="objectBoundingBox" mask-type="luminance">
-                <rect width="1" height="1" fill="white" />
-                <path
-                  d="M-.2 1.02 C.2 .87 .35 .9 .57 .85 S.77 .63 .9 .58 Q1 .53 1.2 .45 V1.2 H-.2 Z"
-                  fill="black"
-                  filter="url(#plate-edge-soften)"
-                />
-              </mask>
-              <mask id="plate-portrait-soft" maskContentUnits="objectBoundingBox" mask-type="alpha">
-                <path
-                  d="M-.2 1.02 C.2 .87 .35 .9 .57 .85 S.77 .63 .9 .58 Q1 .53 1.2 .45 V1.2 H-.2 Z"
-                  fill="white"
-                  filter="url(#plate-edge-soften)"
-                />
-              </mask>
-            </defs>
-          </svg>
-          <img src={portrait} loading="lazy" alt="" aria-hidden="true" className="plate-portrait-soft absolute inset-0 h-full w-full" />
-          <img src={portrait} loading="lazy" alt="Jenesia Red holding a red telephone" className="plate-portrait-sharp block w-full" />
+          <img src={portrait} decoding="sync" alt="Jenesia Red holding a red telephone" className="block w-full" />
         </div>
 
         {/* Tail of the red string from the section above, with its tassel

@@ -1,5 +1,4 @@
 import { useRef, useState } from 'react'
-import GuessSection from './components/GuessSection'
 import Lyrics from './components/Lyrics'
 import MusicPlayer from './components/MusicPlayer'
 import LetsTalkButton from './components/LetsTalkButton'
@@ -9,8 +8,6 @@ import PerfectFitBand from './components/PerfectFitBand'
 import PlateSection from './components/PlateSection'
 import PortfolioSection from './components/PortfolioSection'
 import ProofSection from './components/ProofSection'
-import StepsSection from './components/StepsSection'
-import LaunchPlanSection from './components/LaunchPlanSection'
 import WorksSection from './components/WorksSection'
 import ContactSection from './components/ContactSection'
 
@@ -63,9 +60,6 @@ function App() {
             <HonestSection />
             <PlateSection />
           </div>
-          <GuessSection />
-          <StepsSection />
-          <LaunchPlanSection />
           <WorksSection />
           <ContactSection />
         </div>

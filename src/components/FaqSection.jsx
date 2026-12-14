@@ -4,8 +4,9 @@ import useInView from '../hooks/useInView'
 /*
  * FAQ: a column of question pills that fades away at the top and bottom and
  * scrolls for the rest. Picking one blurs the column and shows the answer on
- * a glass card; a click anywhere (or Esc) goes back. Colours live in the
- * `.faq` rule in index.css. Sized in Canva px (`--u`).
+ * a glass card; a click anywhere (or Esc) goes back. The featured question's
+ * card is already open when the visitor arrives. Colours live in the
+ * `.faq-testimonials` rule in index.css. Sized in Canva px (`--u`).
  */
 const u = (n) => `calc(${n} * var(--u))`
 
@@ -26,32 +27,41 @@ const QUESTIONS = [
   'How long does it take to see results?',
   'Do you offer revisions?',
 ]
+// The question answered on arrival. It is also the one centred in the list, and
+// highlighted there until the visitor picks out another.
+const FEATURED = QUESTIONS.indexOf('When can you start?')
 
 export default function FaqSection() {
   const [sectionRef, inView] = useInView({ threshold: 0.3 })
-  const [open, setOpen] = useState(null)
+  const [open, setOpen] = useState(FEATURED)
   const listRef = useRef(null)
   const backRef = useRef(null)
   const pickedRef = useRef(null)
 
-  // Start in the middle of the list, so it fades off in both directions.
+  // Start with the featured question in the middle of the list (and again if
+  // the list changes size).
   useEffect(() => {
     const list = listRef.current
-    list.scrollTop = (list.scrollHeight - list.clientHeight) / 2
+    const item = list.children[FEATURED]
+    // offsetTop, so the pills' entrance slide doesn't skew the measurement
+    const observer = new ResizeObserver(() => {
+      list.scrollTop = item.offsetTop - list.offsetTop + (item.offsetHeight - list.clientHeight) / 2
+    })
+    observer.observe(list)
+    return () => observer.disconnect()
   }, [])
 
   const close = () => {
     setOpen(null)
     // once the list is usable again
-    requestAnimationFrame(() => pickedRef.current?.focus({ preventScroll: true }))
+    const pill = pickedRef.current ?? listRef.current.children[FEATURED].firstElementChild
+    requestAnimationFrame(() => pill.focus({ preventScroll: true }))
   }
 
+  // Only for a card the visitor opened: the one open on arrival must not take
+  // focus as the page loads.
   useEffect(() => {
-    if (open === null) return
-    backRef.current?.focus({ preventScroll: true })
-    const onKey = (e) => e.key === 'Escape' && close()
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
+    if (open !== null && pickedRef.current) backRef.current?.focus({ preventScroll: true })
   }, [open])
 
   return (
@@ -62,7 +72,8 @@ export default function FaqSection() {
       className="faq relative flex w-full flex-col items-center overflow-hidden"
       data-in={inView || undefined}
       data-open={open !== null || undefined}
-      style={{ '--u': 'calc(0.8 * 100cqw / 1920)', height: 'max(100vh, 640px)', padding: `${u(90)} 0 ${u(60)}` }}
+      onKeyDown={(e) => e.key === 'Escape' && open !== null && close()}
+      style={{ '--u': 'calc(0.8 * 100cqw / 1920)', padding: `${u(90)} 0 ${u(60)}` }}
     >
       <div className="faq-body flex min-h-0 w-full flex-1 flex-col items-center" inert={open !== null}>
         <div className="text-center">
@@ -94,6 +105,7 @@ export default function FaqSection() {
               <button
                 type="button"
                 className="faq-pill"
+                data-featured={i === FEATURED || undefined}
                 style={{ fontSize: u(27), padding: `${u(16)} ${u(38)}` }}
                 onClick={(e) => {
                   pickedRef.current = e.currentTarget
@@ -105,13 +117,11 @@ export default function FaqSection() {
             </li>
           ))}
         </ul>
-        <p className="faq-hint" style={{ marginTop: u(30), fontSize: u(19) }}>Click a question for the answer ›</p>
       </div>
 
       {open !== null && (
         <div
           role="dialog"
-          aria-modal="true"
           aria-label={QUESTIONS[open]}
           className="faq-answer absolute inset-0 flex cursor-pointer flex-col items-center justify-center"
           onClick={close}

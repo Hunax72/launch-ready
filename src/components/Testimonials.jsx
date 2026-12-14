@@ -29,7 +29,8 @@ const CARDS = TAGS.map((tag, i) => ({
   dark: i % 4 === 2,
 }))
 
-export default function Testimonials() {
+// `shown` holds the cards' entrance back while the section is still hidden.
+export default function Testimonials({ shown = true }) {
   const [ref, inView] = useInView({ threshold: 0.25 })
 
   // Start with cards 2 to 4 centred, so one peeks in from each side.
@@ -74,13 +75,13 @@ export default function Testimonials() {
       ref={ref}
       aria-label="Client testimonials"
       className="no-scrollbar absolute right-0 left-0 flex items-start overflow-x-auto overflow-y-hidden"
-      style={{ top: u(450), padding: `${u(230)} ${u(90)} ${u(2)}` }}
+      style={{ top: 'calc((var(--testi-head) + 270) * var(--u) + var(--testi-proof-room))', padding: `${u(230)} ${u(90)} ${u(2)}` }}
     >
       {CARDS.map((card, i) => (
         <li
           key={card.tag}
           className="testi-slot shrink-0"
-          data-in={inView || undefined}
+          data-in={(shown && inView) || undefined}
           style={{ width: u(520), marginLeft: i ? u(-42) : 0, marginTop: u(card.drop), '--d': `${i * 130}ms`, '--rise': u(RISE + card.drop) }}
         >
           <figure

@@ -1,246 +1,176 @@
 import { useEffect, useRef, useState } from 'react'
+import { QUESTIONS, recommendationFor } from './launchPlan'
 
-/*
- * "Launch Game Plan": five quick questions on the left, and on the right a
- * tilted white card that follows along and shows the kind of support that fits
- * once all five are answered. Nothing is sent anywhere.
- * Laid out on a 1920px-wide artboard (Canva px; `--u` = one px); it stacks into
- * one column on narrow screens (see `.plan` in index.css).
- */
-const u = (n) => `calc(${n} * var(--u))`
-// Entrance delay for a piece marked data-reveal or data-step.
-const after = (ms) => ({ '--delay': `${ms}ms` })
+const REVIEW_STEP = QUESTIONS.length
+const RESULT_STEP = REVIEW_STEP + 1
+const number = (value) => String(value).padStart(2, '0')
 
-// TODO(copy): the questions, answers and plans below are drafts.
-const QUESTIONS = [
-  {
-    key: 'offer',
-    title: 'What are you launching?',
-    options: [
-      ['course', 'Course'],
-      ['coaching', 'Coaching'],
-      ['digital', 'Digital product'],
-      ['membership', 'Membership'],
-    ],
-  },
-  {
-    key: 'stage',
-    title: 'Where is your offer right now?',
-    options: [
-      ['idea', 'Just an idea'],
-      ['ready', 'No funnel yet'],
-      ['live', 'Not converting'],
-      ['selling', 'Ready to grow'],
-    ],
-  },
-  {
-    key: 'blocker',
-    title: 'What is slowing you down the most?',
-    options: [
-      ['start', 'Where to start'],
-      ['time', 'No time'],
-      ['tech', 'The tech'],
-      ['visuals', 'Visuals'],
-      ['convert', 'Conversions'],
-    ],
-  },
-  {
-    key: 'traffic',
-    title: 'How do people find you?',
-    options: [
-      ['social', 'Social media'],
-      ['ads', 'Paid ads'],
-      ['email', 'My email list'],
-      ['none', 'Not much yet'],
-    ],
-  },
-  {
-    key: 'timing',
-    title: 'When do you want to launch?',
-    options: [
-      ['month', 'Within a month'],
-      ['quarter', 'In 1–3 months'],
-      ['open', 'No date yet'],
-    ],
-  },
-]
-
-const PLANS = {
-  strategy: {
-    name: 'Launch plan & strategy',
-    why: 'Before anything gets built, your offer needs a clear path from “interested” to “paid”.',
-    steps: ['Shape your offer and who it’s for', 'Map the funnel and launch timeline', 'Outline the pages and emails you need'],
-    service: 'Strategy + funnel planning',
-  },
-  build: {
-    name: 'Your entire funnel, built',
-    why: 'Your offer is there. It needs the pages and emails that sell it, without you building them at midnight.',
-    steps: ['Opt-in, sales, checkout and thank-you pages', 'Every email in between', 'Integrations, payments and testing'],
-    service: 'Funnel design + build',
-  },
-  tuneup: {
-    name: 'Funnel tune-up',
-    why: 'People are arriving but not buying, so we find where they drop off and fix that first.',
-    steps: ['Review your pages and numbers', 'Rework the copy and design where people leave', 'Test it and relaunch'],
-    service: 'Funnel review + redesign',
-  },
-  tech: {
-    name: 'The tech stuff, handled',
-    why: 'You shouldn’t lose launch week to settings and error messages.',
-    steps: ['Domains, integrations and payments', 'Email automations', 'Start-to-finish testing'],
-    service: 'Tech setup + automations',
-  },
-  creatives: {
-    name: 'Launch creatives & reels',
-    why: 'A good offer still has to stop the scroll, with visuals that look like they belong together.',
-    steps: ['Creative direction for your launch', 'Ad and social graphics', 'Short-form reels'],
-    service: 'AI creatives + social reels',
-  },
-}
-
-function planFor({ stage, blocker }) {
-  if (stage === 'idea' || blocker === 'start') return PLANS.strategy
-  if (blocker === 'visuals') return PLANS.creatives
-  if (blocker === 'tech') return PLANS.tech
-  if (stage === 'live' || blocker === 'convert') return PLANS.tuneup
-  return PLANS.build
+function Recommendation({ plan, headingRef, onReview, onRestart }) {
+  return (
+    <div className="plan-panel plan-result">
+      <h3 ref={headingRef} tabIndex={-1} className="plan-card-title">{plan.title}</h3>
+      <p>{plan.description}</p>
+      <p>{plan.personalization}</p>
+      <h4 className="plan-deliverables-heading">Recommended deliverables</h4>
+      <ol className="plan-deliverables">
+        {plan.deliverables.map((deliverable) => <li key={deliverable}>{deliverable}</li>)}
+      </ol>
+      <div className="plan-service">
+        <p><strong>{plan.service}</strong></p>
+        <p>{plan.timeline}</p>
+      </div>
+      <p>You’ve identified what your business needs. Let’s talk about your project, refine the plan, and figure out how we can work together.</p>
+      <a href="#contact" className="plan-button plan-contact">LET’S GET THIS STARTED →</a>
+      <div className="plan-result-actions">
+        <button type="button" onClick={onReview}>Review answers</button>
+        <button type="button" onClick={onRestart}>Start over</button>
+      </div>
+    </div>
+  )
 }
 
 export default function LaunchPlanSection() {
   const [answers, setAnswers] = useState({})
-  const answered = Object.keys(answers).length
-  const plan = answered === QUESTIONS.length ? planFor(answers) : null
+  const [step, setStep] = useState(0)
+  const [editing, setEditing] = useState(false)
   const sectionRef = useRef(null)
+  const headingRef = useRef(null)
+  const hasNavigated = useRef(false)
 
-  // Each piece blurs in as it scrolls into view, and again next time.
+  const question = QUESTIONS[step]
+  const selected = answers[question?.key] ?? []
+  const answered = QUESTIONS.filter(({ key }) => answers[key]?.length).length
+  const plan = step === RESULT_STEP ? recommendationFor(answers) : null
+
   useEffect(() => {
-    const observer = new IntersectionObserver(
-      (entries) => {
-        for (const entry of entries) {
-          // In once a little of it shows; out only when it has fully gone.
-          if (entry.intersectionRatio >= 0.15) entry.target.setAttribute('data-in', '')
-          else if (!entry.isIntersecting) entry.target.removeAttribute('data-in')
-        }
-      },
-      { threshold: [0, 0.15] },
-    )
+    const observer = new IntersectionObserver((entries) => {
+      for (const entry of entries) {
+        if (entry.intersectionRatio >= 0.15) entry.target.setAttribute('data-in', '')
+        else if (!entry.isIntersecting) entry.target.removeAttribute('data-in')
+      }
+    }, { threshold: [0, 0.15] })
+
     for (const item of sectionRef.current.querySelectorAll('[data-reveal]')) observer.observe(item)
     return () => observer.disconnect()
   }, [])
+
+  useEffect(() => {
+    if (!hasNavigated.current) return
+    const heading = headingRef.current
+    heading?.focus({ preventScroll: true })
+    heading?.scrollIntoView({ block: 'nearest' })
+  }, [step])
+
+  const goTo = (nextStep, edit = false) => {
+    hasNavigated.current = true
+    setEditing(edit)
+    setStep(nextStep)
+  }
+
+  const selectAnswer = (value, checked) => {
+    setAnswers((current) => {
+      if (!question.multiple) return { ...current, [question.key]: [value] }
+      const previous = current[question.key] ?? []
+      const next = checked ? [...previous, value] : previous.filter((answer) => answer !== value)
+      return { ...current, [question.key]: next }
+    })
+  }
+
+  const restart = () => {
+    setAnswers({})
+    goTo(0)
+  }
 
   return (
     <section ref={sectionRef} id="plan" aria-labelledby="plan-heading" className="plan relative w-full">
       <div className="plan-grid">
         <div>
-          <h2
-            id="plan-heading"
-            className="font-black uppercase"
-            style={{ fontSize: u(101), letterSpacing: '-0.07em', lineHeight: 0.93 }}
-          >
-            <span data-reveal="" className="block" style={after(0)}>Launch</span>
-            <span data-reveal="" className="block" style={after(120)}>
-              Game Plan<span className="text-[#222222]">.</span>
-            </span>
-          </h2>
-          <p data-reveal="" style={{ marginTop: u(22), maxWidth: u(690), fontSize: u(30), lineHeight: 1.05, letterSpacing: '-0.04em', ...after(240) }}>
-            5 quick questions to find out what kind of support your business needs.
-          </p>
+          <header data-reveal="" className="plan-intro">
+            <h2 id="plan-heading">What’s Holding Your Business Back<span>?</span></h2>
+            <p>Answer 4 quick questions and find out what kind of support your business needs. Let’s get things moving.</p>
+          </header>
 
-          <div className="border-t border-white/45" style={{ marginTop: u(28) }}>
-            {QUESTIONS.map((question, i) => (
-              <fieldset key={question.key} data-reveal="" className="plan-question" style={after(i < 4 ? 340 + i * 100 : 80)}>
-                <legend className="font-bold" style={{ fontSize: u(28), letterSpacing: '-0.03em' }}>
-                  <span className="text-white/55" style={{ marginRight: u(14), fontSize: u(21) }}>{`0${i + 1}`}</span>
-                  {question.title}
-                </legend>
-                <div className="flex flex-wrap" style={{ gap: u(10), marginTop: u(13) }}>
-                  {question.options.map(([value, label]) => (
-                    <label key={value} className="plan-option">
-                      <input
-                        type="radio"
-                        name={`plan-${question.key}`}
-                        checked={answers[question.key] === value}
-                        onChange={() => setAnswers((current) => ({ ...current, [question.key]: value }))}
-                      />
-                      {label}
-                    </label>
-                  ))}
-                </div>
+          {question && (
+            <form key={question.key} className="plan-panel plan-interaction" onSubmit={(event) => {
+              event.preventDefault()
+              if (selected.length) goTo(editing ? REVIEW_STEP : step + 1)
+            }}>
+              <p className="plan-counter" id="plan-counter">{number(step + 1)} of {number(QUESTIONS.length)}</p>
+              <h3 id="plan-question" ref={headingRef} tabIndex={-1} aria-describedby="plan-counter">{question.title}</h3>
+              <p id="plan-instruction" className="plan-instruction">
+                {question.key === 'support' ? 'Choose one or more types of support.' : question.multiple ? 'Select all that apply.' : 'Select one answer.'}
+              </p>
+              <fieldset className="plan-options" aria-labelledby="plan-question" aria-describedby="plan-instruction">
+                {question.options.map(([value, label]) => (
+                  <label key={value} className="plan-option">
+                    <input
+                      type={question.multiple ? 'checkbox' : 'radio'}
+                      name={`plan-${question.key}`}
+                      value={value}
+                      checked={selected.includes(value)}
+                      onChange={(event) => selectAnswer(value, event.target.checked)}
+                    />
+                    {label}
+                  </label>
+                ))}
               </fieldset>
-            ))}
-          </div>
+              <div className="plan-actions">
+                {(step > 0 || editing) && (
+                  <button className="plan-button plan-button-secondary" type="button" onClick={() => goTo(editing ? REVIEW_STEP : step - 1)}>
+                    {editing ? 'Back to review' : 'Back'}
+                  </button>
+                )}
+                <button className="plan-button" type="submit" disabled={!selected.length}>
+                  {editing ? 'Save answer' : step === REVIEW_STEP - 1 ? 'Review answers' : 'Continue'}
+                </button>
+              </div>
+            </form>
+          )}
+
+          {step === REVIEW_STEP && (
+            <div className="plan-panel plan-interaction">
+              <h3 ref={headingRef} tabIndex={-1}>Review your answers</h3>
+              <dl className="plan-review">
+                {QUESTIONS.map(({ key, title, options }, index) => {
+                  const labels = options.filter(([value]) => answers[key]?.includes(value)).map(([, label]) => label)
+                  return (
+                    <div key={key} className="plan-review-row">
+                      <dt>{title}</dt>
+                      <dd>
+                        <span>{labels.join(' · ') || 'Choose an answer'}</span>
+                        <button type="button" onClick={() => goTo(index, true)} aria-label={`Edit answer to question ${index + 1}, ${title}`}>
+                          Edit
+                        </button>
+                      </dd>
+                    </div>
+                  )
+                })}
+              </dl>
+              <div className="plan-actions">
+                <button className="plan-button plan-button-secondary" type="button" onClick={() => goTo(REVIEW_STEP - 1)}>Back</button>
+                <button className="plan-button" type="button" disabled={answered !== QUESTIONS.length} onClick={() => goTo(RESULT_STEP)}>
+                  Show my recommendation
+                </button>
+              </div>
+            </div>
+          )}
         </div>
 
-        <div data-reveal="card" className="plan-card" style={after(200)} aria-live="polite">
-          <div data-step="" className="flex items-center justify-between" style={after(550)}>
-            <p className="font-bold text-brand-red" style={{ fontSize: u(24) }}>your launch game plan</p>
-            <span className="font-bestie leading-none text-brand-red" style={{ fontSize: u(34) }}>Launch Ready!</span>
+        <div data-reveal="card" className="plan-card">
+          <div className="plan-card-header">
+            <p>{plan ? 'YOUR RECOMMENDED SUPPORT' : 'your launch game plan'}</p>
+            <span className="font-bestie">Launch Ready!</span>
           </div>
-
           {plan ? (
-            <div key={plan.name} className="plan-result">
-              <h3 className="font-black" style={{ marginTop: u(26), fontSize: u(58), lineHeight: 1, letterSpacing: '-0.05em' }}>
-                {plan.name}
-              </h3>
-              <p className="text-[#5c5c5c]" style={{ marginTop: u(18), fontSize: u(24), lineHeight: 1.4 }}>{plan.why}</p>
-              <ol className="border-t-2 border-[#222222]" style={{ marginTop: u(24) }}>
-                {plan.steps.map((step, i) => (
-                  <li key={step} className="flex border-b border-black/10" style={{ padding: `${u(13)} 0`, gap: u(22), fontSize: u(23) }}>
-                    <b className="text-brand-red">{i + 1}</b>
-                    {step}
-                  </li>
-                ))}
-              </ol>
-              <p style={{ marginTop: u(18), fontSize: u(22) }}>
-                <b>Support:</b> {plan.service}
-              </p>
-              {answers.timing === 'month' && (
-                <p style={{ marginTop: u(6), fontSize: u(22) }}>Tight timeline: we&rsquo;d start with the pages you need to sell.</p>
-              )}
-              {answers.traffic === 'none' && (
-                <p style={{ marginTop: u(6), fontSize: u(22) }}>We&rsquo;ll also plan how people will find your offer.</p>
-              )}
-              <div className="flex flex-wrap items-center justify-between" style={{ marginTop: u(28), gap: u(16) }}>
-                <a
-                  href="#contact"
-                  className="bg-brand-red font-bold text-white transition-colors hover:bg-brand-red-dark"
-                  style={{ padding: `${u(18)} ${u(30)}`, borderRadius: u(13), fontSize: u(24) }}
-                >
-                  Talk to me about this plan &rarr;
-                </a>
-                <span className="font-smooth leading-none text-brand-red" style={{ fontSize: u(46), rotate: '-9deg' }}>
-                  xoxo,jen
-                </span>
-              </div>
-              <button
-                type="button"
-                onClick={() => setAnswers({})}
-                className="cursor-pointer text-[#6b6b6b] underline underline-offset-4"
-                style={{ marginTop: u(18), fontSize: u(19) }}
-              >
-                Start over
-              </button>
-            </div>
+            <Recommendation plan={plan} headingRef={headingRef} onReview={() => goTo(REVIEW_STEP)} onRestart={restart} />
           ) : (
-            <div>
-              <h3 data-step="" className="font-black" style={{ marginTop: u(70), fontSize: u(58), lineHeight: 1, letterSpacing: '-0.05em', ...after(650) }}>
-                Your game plan shows up here.
-              </h3>
-              <p data-step="" className="text-[#5c5c5c]" style={{ marginTop: u(22), fontSize: u(25), lineHeight: 1.45, ...after(750) }}>
-                Answer all five and I&rsquo;ll point you to the kind of support that fits where you are.
-              </p>
-              <div data-step="" className="flex" aria-hidden="true" style={{ marginTop: u(90), gap: u(10), ...after(850) }}>
-                {QUESTIONS.map((question) => (
-                  <span
-                    key={question.key}
-                    className="flex-1 rounded-full transition-colors duration-300"
-                    style={{ height: u(10), background: answers[question.key] ? '#d62236' : '#e7e2e0' }}
-                  />
-                ))}
+            <div className="plan-preview">
+              <h3 className="plan-card-title">Your recommendation shows up here.</h3>
+              <p>Answer all four questions to find the support that fits where you are.</p>
+              <div className="plan-progress" aria-hidden="true">
+                {QUESTIONS.map(({ key }) => <span key={key} data-answered={answers[key]?.length ? '' : undefined} />)}
               </div>
-              <p data-step="" className="text-[#6b6b6b]" style={{ marginTop: u(16), fontSize: u(21), ...after(920) }}>
-                {answered} of {QUESTIONS.length} answered
-              </p>
+              <p className="plan-progress-label">{answered} of {QUESTIONS.length} answered</p>
             </div>
           )}
         </div>

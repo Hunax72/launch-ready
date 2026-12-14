@@ -1,14 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import introVideo from '../assets/newvid.webm'
-import loopVideo from '../assets/loop-seamless.webm'
+import introVideo from '../assets/Jenesia Red - Rebranding(1) Red Bg Intro-2.mp4'
+import loopVideo from '../assets/loop-light-seamless.mp4'
 import useMagnet from '../hooks/useMagnet'
 import Signature from './Signature'
 
 
 /*
  * Main section, shown after the intro hero. The video plays from the start,
- * then crossfades to the separate loop clip, which then loops by
- * crossfading between two copies of itself; the intro only plays once.
+ * then crossfades to the separate loop clip, which then loops by cutting
+ * between two copies of itself; the intro only plays once.
  * The copy is laid over it on the same 1920 × 1080 artboard as the Canva
  * design (all numbers are Canva pixels, `--u` = one pixel).
  */
@@ -19,18 +19,15 @@ const REVEAL_AT = 1
 // …and at which the signature starts writing itself.
 const SIGN_AT = 3.5
 
-// Seconds of blend between the end of one pass and the start of the next.
-const CROSSFADE = 0 // intro → loop is a hard cut (the frames match)
-// Measured from the clips (both 120 fps):
-// • The best match is intro frame 443 → loop frame 0, so the intro is cut
-//   there rather than at its very end.
-// • loop-seamless.webm is loop.webm with its last 0.6s motion-warped back
-//   into its first frame, so it only ever plays forward and repeats cleanly.
-//   Rebuild it if loop.webm changes.
-const INTRO_OUT = 444 / 120
-const SEAM_BLEND = 0
-// The loop clip is the intro with its left 296 px cropped off (3544 vs 3840
-// wide), so it's drawn at the intro's size and lined up with its right edge.
+// Seconds of blend from the intro into the loop: the frames match, the blend
+// hides the change in compression grain.
+const BLEND = 0.2
+// loop-light-seamless.mp4 is "…Red Bg Loop-1(2).mp4" with its last 0.6s
+// motion-warped back into its first frame, easing to a stop, so it only ever
+// plays forward and repeats with a plain cut. Rebuild it if that clip changes.
+// The loop clip is the intro with its left 296 of 3840 px cropped off, so it's
+// drawn at the intro's size and lined up with its right edge. (Numbers are on a
+// 3840 × 2160 frame; the files themselves can be any size.)
 const VS = 'max(100cqw / 3840, 100vh / 2160)'
 const LOOP_BOX = {
   width: `calc(3544 * ${VS})`,
@@ -67,7 +64,7 @@ export default function PortfolioSection({ active }) {
   const [signed, setSigned] = useState(false)
   const tiltRef = useRef(null)
   const sectionRef = useRef(null)
-  // The 4K videos only play (and the frame watcher only runs) while the
+  // The videos only play (and the frame watcher only runs) while the
   // section is on screen and the tab is visible.
   const onScreen = useRef(false)
   const started = useRef(false)
@@ -88,7 +85,7 @@ export default function PortfolioSection({ active }) {
     switching.current = true
     const prev = videos.current[current.current]
     const next = videos.current[nextIdx]
-    next.currentTime = 0
+    if (next.currentTime !== 0) next.currentTime = 0
     // Swap only once `next` has painted its first frame, so the cut never
     // shows a blank or stale frame.
     const shown = () =>
@@ -99,7 +96,8 @@ export default function PortfolioSection({ active }) {
       .play()
       .then(shown)
       .then(() => {
-        next.style.transition = `opacity ${nextIdx > 0 && current.current > 0 ? SEAM_BLEND : 0}s linear`
+        const blend = prev === videos.current[0] ? BLEND : 0
+        next.style.transition = `opacity ${blend}s linear`
         next.style.zIndex = '3'
         if (prev !== videos.current[0]) prev.style.zIndex = '2'
         next.style.opacity = '1'
@@ -113,9 +111,11 @@ export default function PortfolioSection({ active }) {
           if (prev !== videos.current[0]) {
             prev.style.transition = 'none'
             prev.style.opacity = '0'
+            // Rewound now, so it starts without a seek next time round.
+            prev.currentTime = 0
           }
           switching.current = false
-        }, SEAM_BLEND * 1000 + 30)
+        }, blend * 1000 + 30)
       })
       .catch(() => {
         switching.current = false
@@ -143,7 +143,9 @@ export default function PortfolioSection({ active }) {
         if (v.currentTime >= REVEAL_AT) setRevealed(true)
         if (v.currentTime >= SIGN_AT) setSigned(true)
       }
-      if (v && v.duration && v.currentTime >= (current.current === 0 ? INTRO_OUT : v.duration - 1 / 120) - 1 / 240) {
+      // The loop cuts on its very last frame.
+      const lead = current.current === 0 ? BLEND : 1 / 60
+      if (v && v.duration && v.currentTime >= v.duration - lead) {
         handoff(current.current === 1 ? 2 : 1)
       }
       raf = requestAnimationFrame(watch)
@@ -241,15 +243,12 @@ export default function PortfolioSection({ active }) {
     }
   }
 
-  // Staggered blur-in for each piece of copy.
-  // (Shown state uses `filter: none`, not blur(0), so nothing is left with a
-  // filter once it's in.)
+  // Staggered fade-in for each piece of copy.
   const reveal = (step) => ({
     opacity: revealed ? 1 : 0,
-    filter: revealed ? 'none' : `blur(${u(12)})`,
     transform: revealed ? 'translateY(0)' : `translateY(${u(24)})`,
     transition:
-      'opacity 700ms ease-out, filter 800ms ease-out, transform 700ms cubic-bezier(0.2, 0.8, 0.2, 1)',
+      'opacity 700ms ease-out, transform 700ms cubic-bezier(0.2, 0.8, 0.2, 1)',
     transitionDelay: revealed ? `${step * 110}ms` : '0ms',
   })
 
@@ -257,7 +256,7 @@ export default function PortfolioSection({ active }) {
     <section
       ref={sectionRef}
       id="portfolio"
-      className="relative h-screen w-full overflow-hidden bg-[#eef0f0]"
+      className="relative h-screen w-full overflow-hidden bg-[#222]"
       style={{ '--u': 'min(100cqw / 1920, 100vh / 1080)' }}
       onMouseMove={handleTiltMove}
       onMouseLeave={handleTiltLeave}
@@ -271,15 +270,14 @@ export default function PortfolioSection({ active }) {
           src={src}
           muted
           playsInline
-          preload="auto"
+          preload={active || i === 0 ? 'auto' : 'none'}
           onEnded={() => handleEnded(i)}
           onError={showAll}
-          className={i === 0 ? 'absolute inset-0 h-full w-full object-cover' : 'absolute max-w-none'}
+          className={i === 0 ? 'absolute inset-0 h-full w-full object-cover' : 'absolute max-w-none object-fill'}
           style={{
             ...(i === 0 ? null : LOOP_BOX),
             opacity: i === 0 ? 1 : 0,
             zIndex: i === 0 ? 1 : 0,
-            transition: `opacity ${CROSSFADE}s linear`,
           }}
         />
       ))}

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { setScrollFade } from '../audio/heroMusic'
-import portraitBig from '../assets/picsection3.webp'
-import portraitKnowMe from '../assets/picsection3.5.webp'
+import portraitBig from '../assets/picsection3-full.webp'
+import portraitKnowMe from '../assets/picsection3.5-full.webp'
 import yoga from '../assets/cards section 3.5/pic1.webp'
 import biggestWhy from '../assets/cards section 3.5/pic2.webp'
 import pets from '../assets/cards section 3.5/pic3.webp'
@@ -52,18 +52,19 @@ const CARD = { left: PANEL_TO.left - 1, top: 13, width: PANEL_TO.right - PANEL_T
 // The box (panel + photos) is clipped from here down, so heads can rise above.
 const CLIP_TOP = -400
 // Shrink progress at which the big portrait (by then in place) hands over to
-// the card photo, and the copy around the photo blurs in.
+// the card photo, and the copy around the photo comes in.
 const SWAP_AT = 0.9
+// The shrink is over within this much of SHRINK, so a card that already looks
+// finished doesn't linger with the big pose still in it.
+const SHRINK_END = 0.7
 
 // ── Intro layout (light-grey panel): Funnels Creatives ───────────────────────
-const PANEL_GREY = 240 // #f0f0f0 while the layout shows, fading to white
 // The music fades out as this section arrives: still full while the section's
 // top is this far down the screen (0 = top, 1 = bottom), paused at the second.
 const MUSIC_FADE_FROM = 0.31
 const MUSIC_FADE_TO = 0.09
 const INTRO_EXIT_START = 0.31
 const POSE_AT = 0.61
-const HOLD_END = 0.4
 const ZOOM_FROM = 0.88
 const SHOW_PHONE = false
 // The personal cards clear as the portrait transitions into the photo card.
@@ -78,19 +79,48 @@ const FACE = { w: 842, h: 948 }
 const ZOOM_MAX = 4
 const PORTRAIT_DEPTH = 0.82
 
-// The two cards are drawn flat (W × H — wide enough that the tilt
-// foreshortens them like a real plane, not a stretched one) and then pinned
-// to four corners (top-left, top-right, bottom-right, bottom-left; Canva px,
-// measured from the design) with a perspective transform, so they tilt like it does.
+// The two cards are drawn flat (w × h) and then pinned to four corners
+// (top-left, top-right, bottom-right, bottom-left; Canva px) with a perspective
+// transform, so they tilt like the design. Their shapes and lettering are
+// measured from it: `left`/`top` place the text block on the flat card, and
+// `stretch` widens the glyphs to the design's line widths. `lines` keeps its
+// line breaks.
 const CARD_LEFT = {
-  w: 1000,
-  h: 476,
-  quad: [[129, 145], [730, 183], [730, 524], [129, 565]],
+  w: 571,
+  h: 318,
+  quad: [[170, 84], [708, 147], [708, 387], [170, 449]],
+  left: 62.9,
+  font: 24.8,
+  leading: 30.75,
+  top: 66.6,
+  stretch: 0.86,
+  lines: [
+    'Hey, I’m Jenesia Red! Your creative partner in',
+    'making your next big launch a whole lot easier.',
+    'I work with coaches, course creators, and',
+    'digital entrepreneurs who have something',
+    'valuable to share but aren’t always sure how to',
+    'bring it all together and get it out into the world.',
+  ],
 }
 const CARD_RIGHT = {
-  w: 780,
-  h: 278,
-  quad: [[1349.7, 516], [1863.9, 502], [1863.9, 765], [1349.7, 731]],
+  w: 615,
+  h: 295,
+  quad: [[1308, 439], [1879, 375], [1893, 701], [1301, 674]],
+  left: 54.5,
+  font: 22.0,
+  leading: 26.0,
+  top: 56.0,
+  stretch: 0.862,
+  lines: [
+    'If you’re sitting on an offer but don’t know where to start…',
+    'If the thought of putting everything together feels like a',
+    'project of its own…',
+    'If you just want someone who knows what they’re doing to',
+    'take one big piece of the process off your plate…',
+    'You’re in the right place. Let’s turn that offer you’ve been',
+    'working on into something you’re ready to launch.',
+  ],
 }
 
 // "Funnels Creatives" is drawn flat in this box (Canva px), then pinned to a
@@ -101,18 +131,19 @@ const LETTER = {
   y: 520,
   w: 340,
   h: 480,
-  quad: [[300, 485], [652, 585], [652, 915], [300, 1025]],
+  quad: [[476, 466], [767, 522], [767, 790], [476, 862]],
 }
 
-const BUTTON = { top: 920, w: 391, h: 73, cx: 965.5 }
+const BUTTON = { top: 769, w: 267, h: 51, cx: 941.5 }
 
 // Both layouts are 1920 × 1080 Canva slides. On screens shorter than that, the
 // whole slide (portrait included) scales down to fit, centred, so nothing is
 // cut off. Both poses are drawn at the same scale with her eyes on the same
 // spot, so only her expression changes between them.
 const SLIDE_HEIGHT = 1080
-const HAIRLINE = 141 // where her hairline sits on the slide
-const PORTRAIT_SCALE = 0.987
+// The big portrait on the slide, for both poses: where BIG_ANCHOR (her hairline)
+// lands, and its size relative to BIG. Measured from the design.
+const POSE = { x: 951, y: 204, scale: 0.676 }
 
 // Maps the flat rectangle (0,0)–(w,h) onto four points as a CSS matrix3d
 // (use with transform-origin 0 0). Everything in px.
@@ -142,14 +173,18 @@ const tiltOrigin = (quad) => {
 const TILT_CLASS = 'absolute inset-0 transition-transform duration-200 ease-out will-change-transform'
 
 // Solid dark-grey card face.
-const CARD_FACE = { backgroundColor: '#4d4d4d' }
+const CARD_FACE = { backgroundColor: '#595959' }
 
 // "Know me Personally..." layout.
 // Placed so her eyes land exactly on the intro portrait's (both exports have
 // the same pixel scale; this one just has more transparent space around her).
+// The "-full" file adds her seated legs below the jacket, from the Canva export.
 const KNOW_ME = { left: -528, top: -39, width: 5859 / 2, hem: 1038.5 }
-// Sizes and overlaps follow the Canva mockup, measured from her face. `turn`
-// and `spin` set each card's perspective, `slide` how far it comes out on hover.
+// Positions follow the Canva mockup, with each card's 3D angle nudged a few
+// degrees from it, differently for each. `lean` tips the top of a card back (or forward,
+// if negative), `turn` swings a side away, `spin` rotates it flat, and `depth`
+// is its perspective distance (smaller = stronger). `front` puts it over her
+// instead of behind; `slide` is how far it comes out on hover.
 const MOTHERHOOD_STORY = "One of my biggest roles and greatest blessings is being a mom to my amazing son, JM, who is autistic. He inspires me to keep growing, work harder, and build a future filled with more opportunities for us. He's a big part of why I show up, keep pushing, and give my best every day."
 
 const PERSONAL_CARDS = [
@@ -158,37 +193,37 @@ const PERSONAL_CARDS = [
     description: 'A little movement, a little me-time.',
     story: MOTHERHOOD_STORY,
     icon: 'M12 2a2.6 2.6 0 1 0 0 5.2A2.6 2.6 0 0 0 12 2ZM9 9h6l2.5 5 3 2-1.5 2-4-2.5-1.5-3v4l3.5 2a1.5 1.5 0 0 1-.7 2.8h-3.4l2-1.5h-5.8l2 1.5H7.7a1.5 1.5 0 0 1-.7-2.8l3.5-2v-4l-1.5 3-4 2.5-1.5-2 3-2L9 9Z',
-    x: 249, y: 770, width: 250, slide: -55, turn: 24, spin: -3,
+    x: 460, y: 797, width: 178, slide: -55, lean: 15, turn: 11, spin: -11, depth: 450,
   },
   {
     image: biggestWhy, face: [97, 173], title: 'My Biggest Why',
     description: 'Mom first, dreamer always.',
     story: MOTHERHOOD_STORY,
     icon: 'M12 2a4 4 0 1 0 0 8 4 4 0 0 0 0-8Zm0 9c-4.2 0-7 3.6-7 7.1C5 21 8.1 22 12 22s7-1 7-3.9c0-3.5-2.8-7.1-7-7.1Zm0 4c1.9-2 5 .3 2.8 2.7L12 20l-2.8-2.3C7 15.3 10.1 13 12 15Z',
-    x: 345, y: 375, width: 243, slide: -65, turn: 16, spin: -3,
+    x: 528, y: 475, width: 166, slide: -65, lean: 9, turn: -20, spin: -8, depth: 450,
   },
   {
     image: travel, face: [398, 231], title: 'City of Love',
     description: 'A local with a love for good food.',
     story: "I'm from Iloilo City, the City of Love! But did you know it's also recognized as a UNESCO Creative City of Gastronomy? From La Paz Batchoy to Pancit Molo, this city has a food culture worth celebrating. If you're a foodie or planning to visit, I already have a few local favorites to share!",
     icon: 'M22 4.5c-.6-.9-2-.9-3-.5l-3.6 1.7-7.1-3.1-2.1 1 5.3 4-5.2 2.5-3.7-1.3L1 9.6l4 4.2 1.2.3 7-2.7-.8 7.8 2.2-1 2.9-8.5 3.3-1.8c1.5-.8 1.8-2.4 1.2-3.4Z',
-    x: 1260, y: 326, width: 350, slide: 55, turn: -20, spin: -6,
+    x: 1196, y: 430, width: 254, slide: 55, lean: 12, turn: -14, spin: -5, depth: 940, front: true,
   },
   {
     image: pets, face: [0, 210], title: 'Lexy & Katana',
     description: 'My furry little sidekicks.',
     story: "Meet Lexy, my half-Persian, half-British Shorthair kitty, and Katana, my adorable Shih Tzu! They're my little bundles of joy, professional attention-seekers, and sometimes the biggest distractions during work hours. Fellow fur parents, you get it!",
     icon: 'M12 11c-2.9 0-3 2.7-5.1 4.3-2.6 2-.8 5.2 1.6 5.2 1.4 0 2.1-.8 3.5-.8s2.1.8 3.5.8c2.4 0 4.2-3.2 1.6-5.2C15 13.7 14.9 11 12 11ZM3 7c1.2-.6 2.7.3 3.4 1.8.8 1.6.5 3.2-.7 3.8s-2.7-.2-3.5-1.8C1.5 9.2 1.8 7.6 3 7Zm5.7-4c1.3-.2 2.5 1.1 2.8 2.9.3 1.8-.4 3.4-1.7 3.6C8.5 9.7 7.2 8.4 7 6.6 6.7 4.8 7.4 3.2 8.7 3Zm6.6 0c1.3.2 2 1.8 1.7 3.6-.2 1.8-1.5 3.1-2.8 2.9-1.3-.2-2-1.8-1.7-3.6.3-1.8 1.5-3.1 2.8-2.9ZM21 7c1.2.6 1.5 2.2.8 3.8-.8 1.6-2.3 2.4-3.5 1.8s-1.5-2.2-.7-3.8C18.3 7.3 19.8 6.4 21 7Z',
-    x: 1430, y: 756, width: 264, slide: 65, turn: -24, spin: -4,
+    x: 1380, y: 780, width: 172, slide: 65, lean: 6, turn: 17, spin: 12, depth: 450,
   },
 ]
 
 // Copy: sits in place blurred, and sharpens once you get to it and it's all
 // on screen (blurring again when you scroll back past that point or the
 // screen edge cuts it off). The
-// copy around the photo shows up (blurred) late in the shrink, so it never
-// sits over the big portrait, and sharpens with the hand-over (staggered,
-// ms); the rest sharpens as it scrolls up into view.
+// copy around the photo comes in with the card photo (staggered, ms), so it
+// never sits over the big portrait or beside the big pose; the rest sharpens
+// as it scrolls up into view.
 const COPY = [
   { withSwap: true, delay: 150 }, // heading
   // First quote: hidden until then, then the original fade-up blur-in (it
@@ -198,8 +233,6 @@ const COPY = [
   {}, // closing quote
   { delay: 250 }, // sign-off
 ]
-// Shrink progress from which the copy around the photo shows, blurred.
-const NEAR_AT = 0.7
 // Copy below the photo sharpens once its middle is above this point of the
 // screen (0 = top, 1 = bottom).
 const ENTER_AT = 0.8
@@ -215,6 +248,14 @@ const keepCentre = (top, lineHeight, lines) => u(top + (lineHeight * lines * (1 
 // keeps each line the width it had in Canva).
 const QUOTE = 'blur-reveal font-poppins absolute text-center font-normal whitespace-nowrap'
 const QUOTE_TRACKING = '-0.03em'
+
+// Moves a card's layer to another of the card layers, ahead of the next card in
+// the list. moveBefore keeps its running transitions, hover and focus.
+function moveCard(layer, parent) {
+  const next = [...parent.children].find((el) => Number(el.dataset.order) > Number(layer.dataset.order)) ?? null
+  if (parent.moveBefore) parent.moveBefore(layer, next)
+  else parent.insertBefore(layer, next)
+}
 
 const clamp01 = (v) => Math.min(1, Math.max(0, v))
 const lerp = (a, b, t) => a + (b - a) * t
@@ -234,11 +275,12 @@ function playPhone(video) {
 }
 
 // One word of "Funnels Creatives", on the flat plane pinned to LETTER.quad.
-// Drawn at 200px, then scaled so the glyph bounds land exactly on the design's
-// boxes (Funnels: 315–618 × 533–768; Creatives: 340–561 × 782–987).
+// Drawn at 200px, then scaled so the glyph bounds land exactly on boxes that
+// match the design's footprint (Funnels: 308–575 × 528–761; Creatives:
+// 322–482 × 779–960). The design's script is narrower, hence the squeeze.
 const WORDS = {
-  Funnels: 'translate(314.5 767.2) scale(0.2655 0.778)',
-  Creatives: 'translate(341.1 974.3) scale(0.183 0.6347)',
+  Funnels: 'translate(307.6 760.2) scale(0.2340 0.7714)',
+  Creatives: 'translate(322.8 948.8) scale(0.1325 0.5604)',
 }
 function Lettering({ word, tiltRef, planeRef, blend }) {
   return (
@@ -272,6 +314,27 @@ function Lettering({ word, tiltRef, planeRef, blend }) {
   )
 }
 
+function CardText({ card }) {
+  return (
+    <p
+      className="absolute whitespace-nowrap"
+      style={{
+        left: u(card.left),
+        top: u(card.top),
+        transform: `scaleX(${card.stretch})`,
+        transformOrigin: '0 0',
+        fontSize: u(card.font),
+        lineHeight: u(card.leading),
+        letterSpacing: '-0.03em',
+      }}
+    >
+      {card.lines.map((line) => (
+        <span key={line} className="block w-fit">{line}</span>
+      ))}
+    </p>
+  )
+}
+
 export default function HonestSection() {
   const containerRef = useRef(null)
   const sectionRef = useRef(null)
@@ -286,6 +349,7 @@ export default function HonestSection() {
   const frontRef = useRef(null)
   const hireLayerRef = useRef(null)
   const knowBackRef = useRef(null)
+  const knowFrontRef = useRef(null)
   const phoneRef = useRef(null)
   const phonePausedByVisitor = useRef(false)
   // The card the page is zoomed into (its title), and its button.
@@ -325,13 +389,17 @@ export default function HonestSection() {
     const y = (e.clientY - rect.top) / rect.height - 0.5
     const transform = `perspective(${1400 * (rect.width / 1920)}px) rotateX(${(-y * TILT).toFixed(2)}deg) rotateY(${(x * TILT).toFixed(2)}deg)`
     for (const el of tiltRefs.current) if (el) el.style.transform = transform
-    knowBackRef.current.style.setProperty('--tilt-x', `${(-y * TILT * 0.7).toFixed(2)}deg`)
-    knowBackRef.current.style.setProperty('--tilt-y', `${(x * TILT * 0.7).toFixed(2)}deg`)
+    for (const layer of [knowBackRef.current, knowFrontRef.current]) {
+      layer.style.setProperty('--tilt-x', `${(-y * TILT * 0.7).toFixed(2)}deg`)
+      layer.style.setProperty('--tilt-y', `${(x * TILT * 0.7).toFixed(2)}deg`)
+    }
   }
   const handleTiltLeave = () => {
     for (const el of tiltRefs.current) if (el) el.style.transform = ''
-    knowBackRef.current.style.removeProperty('--tilt-x')
-    knowBackRef.current.style.removeProperty('--tilt-y')
+    for (const layer of [knowBackRef.current, knowFrontRef.current]) {
+      layer.style.removeProperty('--tilt-x')
+      layer.style.removeProperty('--tilt-y')
+    }
   }
 
   // Push the camera into the clicked card. The card never leaves its place:
@@ -341,9 +409,9 @@ export default function HonestSection() {
     if (!zoomed) return
     const container = containerRef.current
     const section = sectionRef.current
-    const layer = knowBackRef.current
     const portrait = knowImgRef.current
     const button = zoomedButton.current
+    const layer = button.parentElement // this card's own (see personalCards)
     const story = layer.querySelector(`[data-story="${CSS.escape(zoomed)}"]`)
     let scroller = container.parentElement
     while (scroller && !/auto|scroll/.test(getComputedStyle(scroller).overflowY)) scroller = scroller.parentElement
@@ -352,7 +420,8 @@ export default function HonestSection() {
     // Where the white face sits in the card, as fractions of the card.
     const flipper = button.firstElementChild
     const picture = flipper.firstElementChild
-    const [faceX, faceY] = PERSONAL_CARDS.find((c) => c.title === zoomed).face
+    const { face: [faceX, faceY], front } = PERSONAL_CARDS.find((c) => c.title === zoomed)
+    const home = front ? knowFrontRef.current : knowBackRef.current
     const width = FACE.w / picture.naturalWidth
     const height = FACE.h / picture.naturalHeight
     const centreX = faceX / picture.naturalWidth + width / 2
@@ -373,10 +442,14 @@ export default function HonestSection() {
     const [pivotX, pivotY] = getComputedStyle(portrait).transformOrigin.split(' ').map(parseFloat)
 
     clearTimeout(Number(container.dataset.unclip))
+    clearTimeout(Number(layer.dataset.drop))
     container.style.overflow = 'clip' // no sideways scrolling while zoomed
     button.dataset.focus = ''
     section.dataset.zoomed = ''
-    layer.style.zIndex = '5' // the card stays in front of her
+    // The card comes out in front of everything: it paints after her in the
+    // page as well as by z-index.
+    if (home !== knowFrontRef.current) moveCard(layer, knowFrontRef.current)
+    layer.style.zIndex = '5'
     // The card turns over around the middle of its face, and the story on its
     // back is exactly that size.
     flipper.style.transformOrigin = `${centreX * 100}% ${centreY * 100}%`
@@ -392,7 +465,7 @@ export default function HonestSection() {
       scale: String(zoom),
     })
     Object.assign(portrait.style, {
-      translate: `${((x - box.left) / size - pivotX) * size * (1 - PORTRAIT_DEPTH)}px ${((y - box.top) / size - pivotY) * size * (1 - PORTRAIT_DEPTH)}px`,
+      translate: `${((x - box.left) / size - pivotX) * (1 - PORTRAIT_DEPTH)}px ${((y - box.top) / size - pivotY) * (1 - PORTRAIT_DEPTH)}px`,
       scale: String(PORTRAIT_DEPTH),
     })
 
@@ -418,11 +491,14 @@ export default function HonestSection() {
       delete section.dataset.zoomed
       Object.assign(section.style, { translate: '', scale: '' })
       Object.assign(portrait.style, { translate: '', scale: '' })
-      // Once it has zoomed back out.
-      container.dataset.unclip = String(setTimeout(() => {
-        container.style.overflow = ''
+      // The card goes back behind her while it's edge-on, halfway through
+      // flipping back, so it never visibly jumps.
+      layer.dataset.drop = String(setTimeout(() => {
         layer.style.zIndex = ''
-      }, 700))
+        if (layer.parentElement !== home) moveCard(layer, home)
+      }, 260))
+      // Once it has zoomed back out.
+      container.dataset.unclip = String(setTimeout(() => { container.style.overflow = '' }, 700))
     }
   }, [zoomed])
 
@@ -456,7 +532,7 @@ export default function HonestSection() {
       const q = clamp01(scrolled / FLIP)
       // Once it's time for the card photo, snap straight to the finished card:
       // resting just short of it left a white gap beside the chair.
-      const shrunk = clamp01((scrolled - FLIP - KNOW_HOLD) / SHRINK)
+      const shrunk = clamp01((scrolled - FLIP - KNOW_HOLD) / (SHRINK * SHRINK_END))
       const p = shrunk >= SWAP_AT ? 1 : shrunk
       const e = easeInOut(p)
       const musicLevel = clamp01(
@@ -484,39 +560,37 @@ export default function HonestSection() {
         height: u(B - CLIP_TOP),
         clipPath: `inset(0 round 0 0 ${u(rBottom)} ${u(rBottom)})`,
       })
-      // Light grey while the layout shows, turning white as it shrinks
-      // (and white at the very top, where the white panel above flows in).
-      const grey = Math.round(lerp(PANEL_GREY, 255, e))
+      // Match the panel above, then fade to white as the panel shrinks.
       Object.assign(panelRef.current.style, {
         top: u(T - CLIP_TOP),
         borderRadius: `${u(rTop)} ${u(rTop)} 0 0`,
-        background: `linear-gradient(to bottom, #fff 0, rgb(${grey},${grey},${grey}) ${u(100)})`,
+        backgroundColor: `color-mix(in srgb, var(--intro-panel-bg), white ${e * 100}%)`,
       })
 
       const knowPose = q >= POSE_AT
       const knowScene = knowPose && p < KNOW_EXIT
       const introEntered = rect.top < scroller.clientHeight * 0.78
       const introExit = clamp01((q - INTRO_EXIT_START) / (POSE_AT - INTRO_EXIT_START))
-      const introScale = lerp(1, 1.5, easeOut(introExit))
       for (const layer of [backRef.current, frontRef.current, hireLayerRef.current]) {
         Object.assign(layer.style, {
           left: u(-L),
           top: u(-CLIP_TOP),
-          opacity: introEntered ? '1' : '0',
+          opacity: introEntered ? String(layer === hireLayerRef.current ? 1 : 1 - introExit) : '0',
           visibility: knowPose ? 'hidden' : 'visible',
         })
-        layer.style.setProperty('--intro-exit-scale', String(introScale))
         toggle(layer, 'introEntered', introEntered)
       }
-      Object.assign(knowBackRef.current.style, {
-        left: u(-L),
-        top: u(-CLIP_TOP),
-        opacity: knowPose ? '1' : '0',
-        visibility: knowPose ? 'visible' : 'hidden',
-      })
+      for (const layer of [knowBackRef.current, knowFrontRef.current]) {
+        Object.assign(layer.style, {
+          left: u(-L),
+          top: u(-CLIP_TOP),
+          opacity: knowPose ? '1' : '0',
+          visibility: knowPose ? 'visible' : 'hidden',
+        })
+        layer.inert = !knowScene
+      }
       for (const el of knowPieces.current) toggle(el, 'off', !knowScene)
       hireLayerRef.current.inert = !introEntered || knowPose
-      knowBackRef.current.inert = !knowScene
       if (SHOW_PHONE && knowScene !== phoneInView) {
         phoneInView = knowScene
         const video = phoneRef.current
@@ -532,23 +606,23 @@ export default function HonestSection() {
       // panel, only its first `viewH / unit` Canva px are visible.
       const viewH = scroller.clientHeight / unit
       const fit = Math.min(viewH, PANEL_FROM.bottom) / SLIDE_HEIGHT
-      const introZoom = lerp(ZOOM_FROM, 1, easeOut(clamp01(q / HOLD_END)))
+      const introZoom = lerp(ZOOM_FROM, 1, easeOut(clamp01(q / INTRO_EXIT_START)))
       for (const layer of [backRef.current, frontRef.current]) {
+        layer.style.setProperty('--intro-exit-distance', u(960 * easeInOut(introExit)))
         Object.assign(layer.style, {
           transformOrigin: `${u(960)} 0`,
           transform: `scale(${fit}) translateY(${u(SLIDE_HEIGHT)}) scale(${introZoom}) translateY(${u(-SLIDE_HEIGHT)})`,
         })
       }
-      for (const layer of [knowBackRef.current, hireLayerRef.current]) {
-        Object.assign(layer.style, {
-          transformOrigin: `${u(960)} 0`,
-          transform: `scale(${fit})`,
-        })
-      }
-      // The portraits sit on the same slide, measured from the visible artwork
-      // (hairline to jacket hem) rather than the PNGs' transparent bounds.
-      // A portrait's head x, shifted from where it sits on the artboard.
-      const headShift = (BIG_ANCHOR.x - 960) * (fit - 1)
+      Object.assign(hireLayerRef.current.style, {
+        transformOrigin: `${u(960)} 0`,
+        transform: `scale(${fit})`,
+      })
+      // (the Know-me pieces each scale themselves: see .know-slide)
+      for (const layer of [knowBackRef.current, knowFrontRef.current]) layer.style.setProperty('--fit', fit)
+      // The portraits sit on the same slide: where her head is on it.
+      const headX = 960 + (POSE.x - 960) * fit
+      const headY = POSE.y * fit
       // Pin each flat face (cards, lettering) onto its four corners (px at this size).
       for (const [ref, face] of [
         [leftCardRef, CARD_LEFT],
@@ -567,21 +641,21 @@ export default function HonestSection() {
         left: u(BIG.left - L),
         top: u(BIG.top - CLIP_TOP),
         transformOrigin: `${u(BIG_ANCHOR.x - BIG.left)} ${u(BIG_ANCHOR.y - BIG.top)}`,
-        transform: `translate(${u(headShift)}, ${u(HAIRLINE * fit - BIG_ANCHOR.y)}) scale(${PORTRAIT_SCALE * fit})`,
+        transform: `translate(${u(headX - BIG_ANCHOR.x)}, ${u(headY - BIG_ANCHOR.y)}) scale(${POSE.scale * fit})`,
       })
       cardRef.current.style.left = u(CARD.left - L)
-      const headY = lerp(HAIRLINE * fit, BIG_TO.y, e)
-      // Her jacket hem rides the panel's bottom edge (or the screen's, while
-      // the panel still reaches below it), so no white shows under her at any
-      // point of the shrink. The 2px overlap hides the seam.
-      const hemY = Math.min(B, SLIDE_HEIGHT * fit) + 2
-      const s = (hemY - headY) / (KNOW_ME.hem - BIG_ANCHOR.y)
-      const dx = lerp(headShift, BIG_TO.x - BIG_ANCHOR.x, e)
-      const dy = headY - BIG_ANCHOR.y
+      // The big portrait eases in a straight line from its pose on the slide to
+      // the card photo's size and spot, so it only ever gets smaller. At the
+      // card her jacket hem meets the panel's bottom edge (2px over, to hide
+      // the seam); until then her legs cover it.
+      const cardSize = (PANEL_TO.bottom + 2 - BIG_TO.y) / (KNOW_ME.hem - BIG_ANCHOR.y)
+      const size = lerp(POSE.scale * fit, cardSize, e)
+      const x = lerp(headX, BIG_TO.x, e)
+      const y = lerp(headY, BIG_TO.y, e)
       Object.assign(bigRef.current.style, {
         left: u(BIG.left - L),
         top: u(BIG.top - CLIP_TOP),
-        transform: `translate(${u(dx)}, ${u(dy)}) scale(${s})`,
+        transform: `translate(${u(x - BIG_ANCHOR.x)}, ${u(y - BIG_ANCHOR.y)}) scale(${size})`,
       })
 
       // Photo hand-over: an instant cut (see .photo-in / .photo-out).
@@ -608,7 +682,7 @@ export default function HonestSection() {
         // cuts it off, at the bottom or the top.
         const whole = box.top >= 0 && box.bottom <= vh
         toggle(el, 'shown', reached && whole)
-        toggle(el, 'near', !cfg.rise && (!cfg.withSwap || p >= NEAR_AT))
+        toggle(el, 'near', !cfg.rise && !cfg.withSwap)
       })
 
       // String: measured as if the section weren't pinned, so it only grows
@@ -636,6 +710,57 @@ export default function HonestSection() {
     el.style.setProperty('--reveal-delay', `${COPY[i].delay ?? 0}ms`)
     if (COPY[i].rise) el.dataset.rise = ''
   }
+
+  // The personal cards behind her (or in front). Each has a layer of its own,
+  // with its back, so a clicked card can come forward without the others.
+  const personalCards = (front) => (
+    PERSONAL_CARDS.map((card, i) => Boolean(card.front) === front && (
+      <div key={card.title} data-order={i} className="know-slide absolute inset-0">
+        <button
+          ref={(el) => (knowPieces.current[i + 2] = el)}
+          type="button"
+          className="know-card scene-enter"
+          data-off=""
+          style={{
+            left: u(card.x),
+            top: u(card.y),
+            width: u(card.width),
+            '--card-slide': u(card.slide),
+            '--lean': `${card.lean}deg`,
+            '--turn': `${card.turn}deg`,
+            '--spin': `${card.spin}deg`,
+            '--depth': u(card.depth),
+            '--delay': `${145 + i * 75}ms`,
+          }}
+          aria-label={card.title}
+          aria-pressed={zoomed === card.title}
+          onClick={(event) => {
+            // Not mid-zoom: the card's position would be measured wrong.
+            if (sectionRef.current.getAnimations().some((a) => a.transitionProperty === 'scale')) return
+            zoomedButton.current = event.currentTarget
+            setZoomed(card.title)
+          }}
+        >
+          <span className="know-card-face">
+            <img src={card.image} alt="" draggable="false" />
+          </span>
+        </button>
+        {/* The card's back: it flips to this once the page has zoomed in */}
+        <div className="know-story" data-story={card.title}>
+          <header>
+            <span className="know-story-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="currentColor"><path d={card.icon} /></svg>
+            </span>
+            <div>
+              <h3>{card.detailTitle ?? card.title}</h3>
+              <p>{card.description}</p>
+            </div>
+          </header>
+          <p className="know-story-text">{card.story}</p>
+        </div>
+      </div>
+    ))
+  )
 
   return (
     <div
@@ -669,7 +794,7 @@ export default function HonestSection() {
         {/* White panel that shrinks into the photo card, with the big
             portrait shrinking on it and the card photo it hands over to */}
         <div ref={boxRef} className="pointer-events-none absolute">
-          <div ref={panelRef} className="absolute right-0 bottom-0 left-0 bg-white" />
+          <div ref={panelRef} className="intro-panel absolute right-0 bottom-0 left-0" />
 
           {/* Intro, behind her: two tilted cards and the lettering */}
           <div
@@ -679,7 +804,7 @@ export default function HonestSection() {
           >
             <div
               className="intro-scene-piece absolute inset-0"
-              style={{ transformOrigin: tiltOrigin(CARD_LEFT.quad) }}
+              style={{ '--intro-exit-direction': -1 }}
             >
               <div
                 ref={(el) => (tiltRefs.current[0] = el)}
@@ -697,31 +822,14 @@ export default function HonestSection() {
                   ...CARD_FACE,
                 }}
               >
-                <p
-                  className="absolute"
-                  style={{
-                    insetInline: u(72),
-                    top: '50%',
-                    transform: 'translateY(-50%)',
-                    fontSize: u(34),
-                    lineHeight: u(46),
-                    letterSpacing: '-0.03em',
-                  }}
-                >
-                  Hey, I&rsquo;m Jenesia Red! Your creative partner in
-                  making your next big launch a whole lot easier. I
-                  work with coaches, course creators, and digital
-                  entrepreneurs who have something valuable to
-                  share but aren&rsquo;t always sure how to bring it all
-                  together and get it out into the world.
-                </p>
+                <CardText card={CARD_LEFT} />
               </article>
               </div>
             </div>
 
             <div
               className="intro-scene-piece absolute inset-0"
-              style={{ transformOrigin: tiltOrigin(CARD_RIGHT.quad) }}
+              style={{ '--intro-exit-direction': 1 }}
             >
               <div
                 ref={(el) => (tiltRefs.current[1] = el)}
@@ -739,32 +847,14 @@ export default function HonestSection() {
                   ...CARD_FACE,
                 }}
               >
-                <p
-                  className="absolute"
-                  style={{
-                    insetInline: u(65),
-                    top: '50%',
-                    transform: 'translateY(-50%)',
-                    fontSize: u(24),
-                    lineHeight: u(30),
-                    letterSpacing: '-0.03em',
-                  }}
-                >
-                  If you&rsquo;re sitting on an offer but don&rsquo;t know where to start&hellip;
-                  If the thought of putting everything together feels like a
-                  project of its own&hellip;
-                  If you just want someone who knows what they&rsquo;re doing to
-                  take one big piece of the process off your plate&hellip;
-                  You&rsquo;re in the right place. Let&rsquo;s turn that offer you&rsquo;ve been
-                  working on into something you&rsquo;re ready to launch.
-                </p>
+                <CardText card={CARD_RIGHT} />
               </article>
               </div>
             </div>
 
             <div
               className="intro-scene-piece absolute inset-0"
-              style={{ transformOrigin: tiltOrigin(LETTER.quad) }}
+              style={{ '--intro-exit-direction': -1 }}
             >
               <Lettering
                 word="Funnels"
@@ -781,61 +871,20 @@ export default function HonestSection() {
             className="pointer-events-none absolute"
             style={{ width: u(1920), height: u(HEIGHT), opacity: 0 }}
           >
-              <div
-                ref={(el) => (knowPieces.current[0] = el)}
-                className="know-heading scene-enter"
-                data-off=""
-                style={{ '--delay': '0ms' }}
-              >
-                <h2 className="font-smooth">Know me Personally...</h2>
-                <p>Click the Cards</p>
-              </div>
-              {PERSONAL_CARDS.map((card, i) => (
-                <button
-                  key={card.title}
-                  ref={(el) => (knowPieces.current[i + 2] = el)}
-                  type="button"
-                  className="know-card scene-enter"
+              <div className="know-slide absolute inset-0">
+                <div
+                  ref={(el) => (knowPieces.current[0] = el)}
+                  className="know-heading scene-enter"
                   data-off=""
-                  style={{
-                    left: u(card.x),
-                    top: u(card.y),
-                    width: u(card.width),
-                    '--card-slide': u(card.slide),
-                    '--turn': `${card.turn}deg`,
-                    '--spin': `${card.spin}deg`,
-                    '--delay': `${145 + i * 75}ms`,
-                  }}
-                  aria-label={card.title}
-                  aria-pressed={zoomed === card.title}
-                  onClick={(event) => {
-                    // Not mid-zoom: the card's position would be measured wrong.
-                    if (sectionRef.current.getAnimations().some((a) => a.transitionProperty === 'scale')) return
-                    zoomedButton.current = event.currentTarget
-                    setZoomed(card.title)
-                  }}
+                  style={{ '--delay': '0ms' }}
                 >
-                  <span className="know-card-face">
-                    <img src={card.image} alt="" draggable="false" />
-                  </span>
-                </button>
-              ))}
-              {/* The back of each card: it flips to this once the page has zoomed in */}
-              {PERSONAL_CARDS.map((card) => (
-                <div key={card.title} className="know-story" data-story={card.title}>
-                  <header>
-                    <span className="know-story-icon" aria-hidden="true">
-                      <svg viewBox="0 0 24 24" fill="currentColor"><path d={card.icon} /></svg>
-                    </span>
-                    <div>
-                      <h3>{card.detailTitle ?? card.title}</h3>
-                      <p>{card.description}</p>
-                    </div>
-                  </header>
-                  <p className="know-story-text">{card.story}</p>
+                  <h2 className="font-bestie">Know me Personally...</h2>
+                  <p>Click the Cards</p>
                 </div>
-              ))}
+              </div>
+              {personalCards(false)}
               {SHOW_PHONE && (
+                <div className="know-slide absolute inset-0">
                 <div
                   ref={(el) => (knowPieces.current[1] = el)}
                   className="know-phone scene-enter"
@@ -861,6 +910,7 @@ export default function HonestSection() {
                     <span aria-hidden="true">{phonePlaying ? '\u2161' : '\u25B6'}</span>
                   </button>
                   {phoneError && <span className="know-phone-error" role="status">Video unavailable</span>}
+                </div>
                 </div>
               )}
           </div>
@@ -892,6 +942,16 @@ export default function HonestSection() {
               style={{ left: u(KNOW_ME.left), top: u(KNOW_ME.top), width: u(KNOW_ME.width), transformOrigin: `${u(BIG_ANCHOR.x - BIG.left - KNOW_ME.left)} ${u(BIG_ANCHOR.y - BIG.top - KNOW_ME.top)}` }}
             />
           </div>
+
+          {/* The cards in front of her */}
+          <div
+            ref={knowFrontRef}
+            inert
+            className="pointer-events-none absolute"
+            style={{ width: u(1920), height: u(HEIGHT), opacity: 0 }}
+          >
+            {personalCards(true)}
+          </div>
           <img
             ref={cardRef}
             src={portraitCard}
@@ -900,13 +960,12 @@ export default function HonestSection() {
             style={{ top: u(CARD.top - CLIP_TOP), width: u(CARD.width) }}
           />
 
-          {/* Blur the portrait under the hire button. */}
+          {/* The hire button, over her */}
           <div
             ref={hireLayerRef}
             className="pointer-events-none absolute"
             style={{ width: u(1920), height: u(HEIGHT), opacity: 0 }}
           >
-            <div aria-hidden="true" className="hire-backdrop-blur absolute inset-x-0" />
             <a
               href="#contact"
               className="cta-ring pointer-events-auto absolute inline-flex items-center justify-center bg-brand-red font-extrabold whitespace-nowrap text-white uppercase transition-[background-color] duration-200 hover:bg-brand-red-dark"
@@ -915,18 +974,18 @@ export default function HonestSection() {
                 top: u(BUTTON.top),
                 width: u(BUTTON.w),
                 height: u(BUTTON.h),
-                borderRadius: u(14),
-                paddingTop: u(4.5),
-                fontSize: u(27),
+                borderRadius: u(12),
+                paddingTop: u(2),
+                fontSize: u(20),
                 letterSpacing: '-0.02em',
                 boxShadow: `0 ${u(8)} ${u(30)} rgba(0,0,0,0.12)`,
               }}
             >
-              HIRE ME. LET&apos;S TALK!
+              HIRE ME. LET&apos;S TALK →
             </a>
           </div>
 
-          {/* "Creatives" crosses her sleeve above the blur. */}
+          {/* "Creatives" crosses her sleeve. */}
           <div
             ref={frontRef}
             className="pointer-events-none absolute"
@@ -934,7 +993,7 @@ export default function HonestSection() {
           >
             <div
               className="intro-scene-piece absolute inset-0"
-              style={{ transformOrigin: tiltOrigin(LETTER.quad) }}
+              style={{ '--intro-exit-direction': -1 }}
             >
               <Lettering
                 word="Creatives"

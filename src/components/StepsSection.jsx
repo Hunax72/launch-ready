@@ -160,13 +160,12 @@ export default function StepsSection() {
     }
   }, [])
 
-  // Blur-in entrance, staggered by step (replays when you scroll back).
+  // Staggered entrance by step (replays when you scroll back).
   const enter = (step) => ({
     opacity: inView ? 1 : 0,
-    filter: inView ? 'none' : `blur(${u(12)})`,
     translate: `0 ${inView ? '0px' : u(30)}`,
     transition:
-      'opacity 700ms ease-out, filter 800ms ease-out, translate 800ms cubic-bezier(0.2, 0.8, 0.2, 1)',
+      'opacity 700ms ease-out, translate 800ms cubic-bezier(0.2, 0.8, 0.2, 1)',
     transitionDelay: `${step * 120}ms`,
   })
 
@@ -233,8 +232,7 @@ export default function StepsSection() {
               />
               <img
                 src={step.photo}
-                loading="lazy"
-                decoding="async"
+                decoding="sync"
                 alt={step.alt}
                 className="absolute max-w-none select-none"
                 draggable="false"

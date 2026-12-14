@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { getSnapshot, playMusic, stopMusic } from '../audio/heroMusic'
-import FireCanvas from './FireCanvas'
 import BurningText from './BurningText'
+import FireCanvas from './FireCanvas'
 import useInView from '../hooks/useInView'
 import useMagnet from '../hooks/useMagnet'
 
@@ -91,8 +91,7 @@ export default function ContactSection() {
         alt="Jenesia Red wearing red sunglasses"
         className="contact-portrait"
         data-beating={animated || undefined}
-        loading="lazy"
-        decoding="async"
+        decoding="sync"
       />
       <div className="contact-copy">
         <p className="contact-logo font-bestie">Launch Ready!</p>
@@ -101,7 +100,15 @@ export default function ContactSection() {
           <span>So, What’s</span>
           <span className="contact-heading-last">
             <span className="contact-stopping font-bestie">
-              {animated ? <BurningText burning className="font-bestie">Stopping</BurningText> : 'Stopping'}
+              {motionAllowed ? (
+                <BurningText
+                  burning={animated}
+                  className="bg-gradient-to-br from-[#fbc4cb] via-[#e4495c] via-45% to-[#d72638] bg-clip-text text-transparent"
+                  style={{ padding: 'var(--contact-script-top) var(--contact-script-side) var(--contact-script-bottom)' }}
+                >
+                  Stopping
+                </BurningText>
+              ) : 'Stopping'}
             </span> Us?
           </span>
         </h2>

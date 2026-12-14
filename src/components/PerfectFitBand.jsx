@@ -5,13 +5,13 @@ import useInView from '../hooks/useInView'
  * Dark band: "Launch Ready! is perfect if you:" with a box of statements that
  * cycle like stories, one progress bar each. Everything animates in each time
  * the band scrolls into view (the "Launch Ready!" script writes itself on).
- * Laid out on a 1920 × 450 artboard (Canva pixels; `--u` = one pixel).
+ * Laid out on a 1920 × 279 artboard (Canva pixels; `--u` = one pixel).
  */
 const u = (n) => `calc(${n} * var(--u))`
 
 // TODO(copy): only the first statement is from the design; 2–5 are drafts.
 const STATEMENTS = [
-  'If you’re ready to take your offer then this is you',
+  'If you’re ready to launch your offer then this is you',
   'You know your stuff, now you need a page that sells it',
   'You’re tired of DIY funnels that don’t convert',
   'You want a launch that looks as good as your offer',
@@ -44,8 +44,8 @@ export default function PerfectFitBand() {
     const bounds = currentTarget.getBoundingClientRect()
     const x = (clientX - bounds.left) / bounds.width - 0.5
     const y = (clientY - bounds.top) / bounds.height - 0.5
-    currentTarget.style.setProperty('--band-tilt-x', `${-y * 8}deg`)
-    currentTarget.style.setProperty('--band-tilt-y', `${x * 12}deg`)
+    currentTarget.style.setProperty('--band-tilt-x', `${-y * 14}deg`)
+    currentTarget.style.setProperty('--band-tilt-y', `${x * 20}deg`)
   }
 
   const resetTilt = ({ currentTarget }) => {
@@ -64,25 +64,24 @@ export default function PerfectFitBand() {
       onPointerCancel={resetTilt}
       style={{
         '--u': 'calc(100cqw / 1920)',
-        height: u(382.5), // 450 × 0.85
+        height: u(279),
       }}
     >
-      {/* Content shifted up so it stays centred in the shorter band */}
-      <div className="absolute inset-0" style={{ transform: `translateY(${u(-33.75)})` }}>
-      <div className="band-tilt absolute" style={{ left: u(320), top: u(177.3), width: u(710), height: u(105) }}>
+      <div className="absolute inset-0">
+      <div className="absolute" style={{ left: u(412), top: u(96), width: u(590), height: u(87) }}>
         <h2 className="absolute top-0 left-0 font-normal">
           <span
             className="band-write font-bestie absolute leading-none whitespace-nowrap text-brand-red"
-            style={{ left: u(8), fontSize: u(49.5), ...delay(0) }}
+            style={{ left: u(7), fontSize: u(41), ...delay(0) }}
           >
             Launch Ready!
           </span>
           <span
             className="band-in absolute leading-none font-extrabold whitespace-nowrap"
             style={{
-              left: u(356),
-              top: u(2.9),
-              fontSize: u(45),
+              left: u(296),
+              top: u(2.4),
+              fontSize: u(37.4),
               letterSpacing: '-0.04em',
               ...delay(450),
             }}
@@ -93,26 +92,26 @@ export default function PerfectFitBand() {
         <p
           className="band-in absolute leading-none font-semibold whitespace-nowrap"
           style={{
-            top: u(71.2),
-            fontSize: u(28),
+            top: u(59),
+            fontSize: u(23.2),
             letterSpacing: '-0.05em',
             ...delay(650),
           }}
         >
-          If you&rsquo;re ready to take your offer then this is your next step
+          If you&rsquo;re ready to launch your offer, this is your next step
         </p>
       </div>
 
       {/* Statement box */}
       <div
         className="band-tilt absolute"
-        style={{ left: u(1094), top: u(126), width: u(545) }}
+        style={{ left: u(1076), top: u(60), width: u(467) }}
         onMouseEnter={() => setHovered(true)}
         onMouseLeave={() => setHovered(false)}
       >
         <div
           className="band-box relative"
-          style={{ height: u(185), borderRadius: u(14), ...delay(300) }}
+          style={{ height: u(157), borderRadius: u(12), ...delay(300) }}
           aria-live="polite"
         >
           {STATEMENTS.map((text, i) => (
@@ -121,8 +120,8 @@ export default function PerfectFitBand() {
               aria-hidden={i !== index}
               className="absolute inset-0 m-auto flex items-center justify-center text-center font-medium"
               style={{
-                width: u(480),
-                fontSize: u(38),
+                width: u(411),
+                fontSize: u(33),
                 lineHeight: 0.9,
                 letterSpacing: '-0.03em',
                 // The old statement blurs out upward, then the new one blurs
@@ -130,17 +129,15 @@ export default function PerfectFitBand() {
                 ...(i === index
                   ? {
                       opacity: 1,
-                      filter: 'blur(0)',
                       transform: 'none',
                       transition:
-                        'opacity 500ms ease-out 300ms, filter 600ms ease-out 300ms, transform 700ms cubic-bezier(0.2, 0.8, 0.2, 1) 300ms',
+                        'opacity 500ms ease-out 300ms, transform 700ms cubic-bezier(0.2, 0.8, 0.2, 1) 300ms',
                     }
                   : {
                       opacity: 0,
-                      filter: `blur(${u(8)})`,
                       transform: `translateY(${u(i < index ? -16 : 16)})`,
                       transition:
-                        'opacity 300ms ease-in, filter 300ms ease-in, transform 300ms ease-in',
+                        'opacity 300ms ease-in, transform 300ms ease-in',
                     }),
               }}
             >
@@ -149,7 +146,7 @@ export default function PerfectFitBand() {
           ))}
         </div>
 
-        <div className="flex" style={{ marginTop: u(7), gap: u(6) }}>
+        <div className="flex" style={{ marginTop: u(6), gap: u(5) }}>
           {STATEMENTS.map((text, i) => (
             <button
               key={text}
@@ -158,7 +155,7 @@ export default function PerfectFitBand() {
               aria-current={i === index}
               onClick={() => setIndex(i)}
               className="band-bar relative flex-1 cursor-pointer overflow-hidden rounded-full bg-[#808080]"
-              style={{ height: u(6), ...delay(700 + i * 80) }}
+              style={{ height: u(5), ...delay(700 + i * 80) }}
             >
               <span
                 key={i === index ? `active-${round}-${index}` : 'idle'}
