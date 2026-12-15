@@ -13,16 +13,16 @@ import { useId, useImperativeHandle, useMemo, useRef } from 'react'
  */
 const SEGMENT_SAMPLES = 10 // polyline points per curve segment
 const RED = '#de1a24'
-const WIDTH = 5 // cord thickness
+const WIDTH = 3 // cord thickness
 // Tassel at the free end: a knot, then frayed strands fanning out.
-const KNOT = { length: 4.5, width: 8.5 }
+const KNOT = { length: 3, width: 5 }
 const STRANDS = [
   // angle off the cord (deg), length
-  [-30, 15], [-24, 19], [-17, 22], [-10, 24], [-4, 26], [2, 25],
-  [8, 26], [14, 23], [20, 21], [26, 18], [31, 14],
+  [-30, 10], [-24, 12.5], [-17, 14.5], [-10, 16], [-4, 17], [2, 16.5],
+  [8, 17], [14, 15], [20, 14], [26, 12], [31, 9.5],
 ]
 const SPREAD = 31 // widest strand angle
-const FLARE = { length: 8, angle: 24 } // solid flared base of the tassel
+const FLARE = { length: 5, angle: 24 } // solid flared base of the tassel
 const TIP_SPAN = 12 // the tassel points along this last stretch of cord
 
 // Catmull-Rom spline through the points, as a polyline.
@@ -106,11 +106,11 @@ function cord(line, acc, length) {
   }
   const [lx, ly] = dir(-FLARE.angle)
   const [rx, ry] = dir(FLARE.angle)
-  const fw = kw - 0.5
+  const fw = kw - 0.3
   const flare =
     `M${f(bx - nx * fw)} ${f(by - ny * fw)}` +
     `L${f(bx - nx * fw + lx * FLARE.length)} ${f(by - ny * fw + ly * FLARE.length)}` +
-    `Q${f(bx + tx * (FLARE.length + 3))} ${f(by + ty * (FLARE.length + 3))} ` +
+    `Q${f(bx + tx * (FLARE.length + 2))} ${f(by + ty * (FLARE.length + 2))} ` +
     `${f(bx + nx * fw + rx * FLARE.length)} ${f(by + ny * fw + ry * FLARE.length)}` +
     `L${f(bx + nx * fw)} ${f(by + ny * fw)}Z`
   let strands = ''
@@ -118,9 +118,9 @@ function cord(line, acc, length) {
     const a = (deg * Math.PI) / 180
     const dx = tx * Math.cos(a) - ty * Math.sin(a)
     const dy = tx * Math.sin(a) + ty * Math.cos(a)
-    const sx = bx + nx * (deg / SPREAD) * (kw - 1.5)
-    const sy = by + ny * (deg / SPREAD) * (kw - 1.5)
-    const curl = k % 2 ? 1.5 : -1.5
+    const sx = bx + nx * (deg / SPREAD) * (kw - 1)
+    const sy = by + ny * (deg / SPREAD) * (kw - 1)
+    const curl = k % 2 ? 1 : -1
     strands +=
       `M${f(sx)} ${f(sy)}` +
       `Q${f(sx + dx * len * 0.55 + nx * curl)} ${f(sy + dy * len * 0.55 + ny * curl)} ` +
@@ -171,7 +171,7 @@ export default function RedString({ points, top, bottom, clip, style, ref }) {
       <g clipPath={clip ? `url(#${clipId})` : undefined}>
         <g stroke={RED} fill="none" strokeLinecap="round" strokeLinejoin="round">
           <path ref={bodyRef} strokeWidth={WIDTH} />
-          <path ref={strandsRef} strokeWidth="2" />
+          <path ref={strandsRef} strokeWidth="1.2" />
         </g>
         <path ref={knotRef} fill={RED} />
       </g>

@@ -5,8 +5,8 @@ export const QUESTIONS = [
     options: [
       ['launch', 'Preparing to launch'],
       ['selling', 'Already selling my offer'],
-      ['growing', 'Growing my online presence'],
       ['agency', 'Running an agency'],
+      ['growing', 'Growing my online presence'],
       ['clients', 'Managing multiple client projects'],
     ],
   },

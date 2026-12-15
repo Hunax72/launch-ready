@@ -10,6 +10,8 @@ import PortfolioSection from './components/PortfolioSection'
 import ProofSection from './components/ProofSection'
 import WorksSection from './components/WorksSection'
 import ContactSection from './components/ContactSection'
+import MobileApp from './mobile/MobileApp'
+import useMobile from './hooks/useMobile'
 
 function App() {
   // The hero is a one-way intro: once the visitor moves on, there's no way back.
@@ -19,12 +21,16 @@ function App() {
   // mis-sampled pixels at the screen edge while scrolling).
   const [settled, setSettled] = useState(false)
   const pageRef = useRef(null)
+  const mobile = useMobile()
 
   const enterSite = () => {
     setActiveSection(1)
     // Hand keyboard scrolling (arrows, space, page down) to the page.
     pageRef.current?.focus({ preventScroll: true })
   }
+
+  // Phones and portrait screens get their own layouts (src/mobile).
+  if (mobile) return <MobileApp />
 
   return (
     <main className="relative h-screen w-screen overflow-hidden bg-white">

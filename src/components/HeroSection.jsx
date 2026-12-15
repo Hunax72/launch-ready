@@ -67,8 +67,20 @@ export default function HeroSection({ onViewPortfolio }) {
   }
   // Music plays while a button is hovered, pauses on leave, and (once the
   // portfolio button is clicked) keeps playing after the hero is gone.
+  // The 1.4 MB track is fetched a moment after the page has finished loading,
+  // so it never competes with the portrait and fonts for the first paint.
+  // (Hovering a button before then still starts it: playMusic loads it too.)
   useEffect(() => {
-    preloadMusic()
+    let timer
+    const start = () => {
+      timer = setTimeout(preloadMusic, 1500)
+    }
+    if (document.readyState === 'complete') start()
+    else window.addEventListener('load', start, { once: true })
+    return () => {
+      clearTimeout(timer)
+      window.removeEventListener('load', start)
+    }
   }, [])
 
   useEffect(() => {
@@ -253,6 +265,8 @@ export default function HeroSection({ onViewPortfolio }) {
             >
               <img
                 src="/hero-portrait.webp"
+                fetchPriority="high"
+                decoding="async"
                 alt="Jenesia Red — Funnel Builder and AI Creatives Designer"
                 onLoad={() => setReady(true)}
                 onError={() => {
@@ -272,6 +286,7 @@ export default function HeroSection({ onViewPortfolio }) {
                   Always in the DOM so it's already loaded when needed. */}
               <img
                 src="/hero-portrait-hover.webp"
+                fetchPriority="low"
                 alt=""
                 aria-hidden="true"
                 className="absolute inset-0 block h-full w-full max-w-none transition-opacity duration-300 ease-out"
@@ -285,7 +300,7 @@ export default function HeroSection({ onViewPortfolio }) {
             style={{ left: u(700), top: u(340), width: u(520), bottom: 0 }}
           >
             <p className="text-sm font-bold text-neutral-800">Hero Portrait Slot</p>
-            <p className="mt-1 text-xs text-neutral-500">Add your cutout at public/hero-portrait.png</p>
+            <p className="mt-1 text-xs text-neutral-500">Add your cutout at public/hero-portrait.webp</p>
           </div>
         )}
 

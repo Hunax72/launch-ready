@@ -335,7 +335,7 @@ export default function PortfolioSection({ active }) {
               style={{ left: u(119), top: u(503), fontSize: u(52), letterSpacing: TIGHT, ...reveal(4) }}
             >
               <Bold size={79}>spotlight it deserves</Bold>
-              <span style={{ fontSize: u(79) }}>.</span>
+              <span aria-hidden="true" className="dot-square" style={{ fontSize: u(79) }} />
             </span>
           </h2>
 

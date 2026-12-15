@@ -1,12 +1,13 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import useInView from '../hooks/useInView'
+import useMagnet from '../hooks/useMagnet'
 
 /*
  * FAQ: a column of question pills that fades away at the top and bottom and
- * scrolls for the rest. Picking one blurs the column and shows the answer on
- * a glass card; a click anywhere (or Esc) goes back. The featured question's
- * card is already open when the visitor arrives. Colours live in the
- * `.faq-testimonials` rule in index.css. Sized in Canva px (`--u`).
+ * loops through every question. Picking one blurs the column and shows the answer on
+ * its own over the blur; a click anywhere (or Esc) goes back. The featured question
+ * starts centred and highlighted until the visitor hovers or picks another.
+ * Colours live in the `.faq-testimonials` rule in index.css. Sized in Canva px (`--u`).
  */
 const u = (n) => `calc(${n} * var(--u))`
 
@@ -27,41 +28,108 @@ const QUESTIONS = [
   'How long does it take to see results?',
   'Do you offer revisions?',
 ]
-// The question answered on arrival. It is also the one centred in the list, and
-// highlighted there until the visitor picks out another.
+// The featured question: centred in the list and highlighted there until
+// the visitor hovers or picks another.
 const FEATURED = QUESTIONS.indexOf('When can you start?')
+
+// The hero's "Hire me" button: same size ratio, outline ring, hover colour and
+// magnet pull, fading up when the answer opens. Own component so the magnet
+// binds when it mounts.
+const MAGNET = { padding: 100, strength: 8, stiffness: 170, damping: 16, tilt: 6 }
+
+function HireCta({ onNavigate }) {
+  const ref = useMagnet(MAGNET)
+  return (
+    <a
+      ref={ref}
+      href="#contact"
+      className="faq-cta cta-ring inline-flex items-center justify-center bg-brand-red font-extrabold whitespace-nowrap text-white uppercase transition-[background-color] duration-200 hover:bg-brand-red-dark"
+      style={{
+        marginTop: u(50),
+        width: u(391),
+        height: u(73),
+        borderRadius: u(14),
+        // Inter's capitals sit high in the line; this centres them.
+        paddingTop: u(4.5),
+        fontSize: u(27),
+        letterSpacing: '-0.02em',
+        boxShadow: `0 ${u(8)} ${u(30)} rgba(0,0,0,0.12)`,
+      }}
+      // Go to the contact section without the click-anywhere-to-go-back.
+      onClick={(event) => {
+        event.stopPropagation()
+        onNavigate()
+      }}
+    >
+      HIRE ME. LET&apos;S TALK!
+    </a>
+  )
+}
 
 export default function FaqSection() {
   const [sectionRef, inView] = useInView({ threshold: 0.3 })
-  const [open, setOpen] = useState(FEATURED)
+  const [open, setOpen] = useState(null)
+  const [copies, setCopies] = useState(1)
   const listRef = useRef(null)
+  const questionsRef = useRef(null)
   const backRef = useRef(null)
-  const pickedRef = useRef(null)
 
-  // Start with the featured question in the middle of the list (and again if
-  // the list changes size).
-  useEffect(() => {
+  // Keep enough repeated questions on both sides to fill the scroll window.
+  useLayoutEffect(() => {
     const list = listRef.current
-    const item = list.children[FEATURED]
-    // offsetTop, so the pills' entrance slide doesn't skew the measurement
-    const observer = new ResizeObserver(() => {
-      list.scrollTop = item.offsetTop - list.offsetTop + (item.offsetHeight - list.clientHeight) / 2
-    })
-    observer.observe(list)
-    return () => observer.disconnect()
-  }, [])
+    const questions = questionsRef.current
+    const update = () => {
+      const height = questions.getBoundingClientRect().height
+      if (!height || !list.clientHeight) return
+      const needed = Math.ceil(list.clientHeight / height) + 1
+      if (copies !== needed) {
+        setCopies(needed)
+        return
+      }
 
-  const close = () => {
-    setOpen(null)
-    // once the list is usable again
-    const pill = pickedRef.current ?? listRef.current.children[FEATURED].firstElementChild
-    requestAnimationFrame(() => pill.focus({ preventScroll: true }))
+      const featured = questions.children[FEATURED]
+      // offsetTop excludes the question's entrance animation.
+      const pill = featured.firstElementChild.getBoundingClientRect()
+      const inset = pill.top - featured.getBoundingClientRect().top
+      list.scrollTop = featured.offsetTop + inset + (pill.height - list.clientHeight) / 2
+    }
+    update()
+    const observer = new ResizeObserver(update)
+    observer.observe(list)
+    observer.observe(questions)
+    return () => observer.disconnect()
+  }, [copies])
+
+  const wrapScroll = ({ currentTarget: list }) => {
+    const questions = questionsRef.current
+    const top = questions.offsetTop
+    const height = questions.getBoundingClientRect().height
+    const { scrollTop, clientHeight } = list
+    if (!height || !clientHeight) return
+
+    // Rebase an identical view once the main list has scrolled out of sight.
+    if (scrollTop >= top + height || scrollTop + clientHeight <= top) {
+      const cycles = Math.floor((scrollTop + clientHeight / 2 - top) / height)
+      list.scrollTop = scrollTop - cycles * height
+    }
   }
 
-  // Only for a card the visitor opened: the one open on arrival must not take
-  // focus as the page loads.
+  const openAnswer = (event, index) => {
+    const clickedList = event.currentTarget.closest('ul')
+    const questions = questionsRef.current
+    // Align the original question with the clicked copy for focus restoration.
+    listRef.current.scrollTop += questions.getBoundingClientRect().top - clickedList.getBoundingClientRect().top
+    setOpen(index)
+  }
+
+  const close = () => {
+    const pill = questionsRef.current.children[open].firstElementChild
+    setOpen(null)
+    requestAnimationFrame(() => pill.focus())
+  }
+
   useEffect(() => {
-    if (open !== null && pickedRef.current) backRef.current?.focus({ preventScroll: true })
+    if (open !== null) backRef.current?.focus({ preventScroll: true })
   }, [open])
 
   return (
@@ -73,50 +141,63 @@ export default function FaqSection() {
       data-in={inView || undefined}
       data-open={open !== null || undefined}
       onKeyDown={(e) => e.key === 'Escape' && open !== null && close()}
-      style={{ '--u': 'calc(0.8 * 100cqw / 1920)', padding: `${u(90)} 0 ${u(60)}` }}
+      style={{ '--u': 'calc(0.8 * 100cqw / 1920)', paddingBottom: u(60) }}
     >
-      <div className="faq-body flex min-h-0 w-full flex-1 flex-col items-center" inert={open !== null}>
-        <div className="text-center">
+      <div className="faq-body relative flex min-h-0 w-full flex-1 flex-col items-center" inert={open !== null}>
+        <div className="faq-head text-center">
           <h2
             id="faq-heading"
             className="faq-title inline-block font-black uppercase"
-            style={{ fontSize: u(115), letterSpacing: '-0.07em', lineHeight: 0.93 }}
+            style={{ fontSize: u(115), letterSpacing: '-0.07em', lineHeight: 1 }}
           >
             <span aria-hidden="true" className="faq-title-script font-smooth font-normal normal-case tracking-normal">
               questions
             </span>
             Let&apos;s clear
             <br />
-            a few things up<span className="text-brand-red-dark">.</span>
+            a few things up<span aria-hidden="true" className="dot-square text-brand-red-dark" />
           </h2>
-          <p style={{ marginTop: u(38), fontSize: u(37), letterSpacing: '-0.045em', lineHeight: 1.02 }}>
+          <p style={{ marginTop: u(40), fontSize: u(37.5), letterSpacing: '-0.045em', lineHeight: 1.03 }}>
             I know you&apos;ve got questions. I&apos;ve probably been asked them before, too!
             <br />
             Here&apos;s everything you might want to know about working with me.
           </p>
         </div>
-        <ul
+        <div
           ref={listRef}
-          className="faq-list no-scrollbar flex min-h-0 flex-1 flex-col items-center overflow-y-auto"
-          style={{ marginTop: u(40), gap: u(18), padding: `${u(120)} ${u(60)}` }}
+          className="faq-list no-scrollbar relative min-h-0 flex-1 overflow-y-auto"
+          style={{ marginTop: u(40), marginBottom: u(30), paddingInline: u(60) }}
+          onScroll={wrapScroll}
         >
-          {QUESTIONS.map((question, i) => (
-            <li key={question} className="faq-item shrink-0" style={{ '--d': `${Math.min(i, 9) * 60}ms` }}>
-              <button
-                type="button"
-                className="faq-pill"
-                data-featured={i === FEATURED || undefined}
-                style={{ fontSize: u(27), padding: `${u(16)} ${u(38)}` }}
-                onClick={(e) => {
-                  pickedRef.current = e.currentTarget
-                  setOpen(i)
-                }}
+          {Array.from({ length: 2 * copies + 1 }, (_, index) => {
+            const cycle = index - copies
+            const original = cycle === 0
+            return (
+              <ul
+                key={cycle}
+                ref={original ? questionsRef : undefined}
+                aria-hidden={!original || undefined}
+                className="flex flex-col items-center"
+                style={{ gap: u(18), paddingBottom: u(18) }}
               >
-                {question}
-              </button>
-            </li>
-          ))}
-        </ul>
+                {QUESTIONS.map((question, i) => (
+                  <li key={question} className="faq-item shrink-0" style={{ '--d': `${Math.min(i, 9) * 60}ms` }}>
+                    <button
+                      type="button"
+                      className="faq-pill"
+                      tabIndex={original ? undefined : -1}
+                      data-featured={i === FEATURED || undefined}
+                      style={{ fontSize: u(27), padding: `${u(16)} ${u(38)}` }}
+                      onClick={(event) => openAnswer(event, i)}
+                    >
+                      <span className="relative">{question}</span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )
+          })}
+        </div>
       </div>
 
       {open !== null && (
@@ -126,11 +207,12 @@ export default function FaqSection() {
           className="faq-answer absolute inset-0 flex cursor-pointer flex-col items-center justify-center"
           onClick={close}
         >
-          <div className="faq-card text-center" style={{ width: u(1100), padding: `${u(64)} ${u(80)}`, borderRadius: u(30) }}>
+          <div className="faq-card text-center" style={{ width: u(1100), padding: `${u(24)} ${u(80)}` }}>
             <h3 className="font-bold" style={{ fontSize: u(36), lineHeight: 1.3 }}>{QUESTIONS[open]}</h3>
             <p style={{ marginTop: u(26), fontSize: u(30), lineHeight: 1.55 }}>
               Placeholder answer: write the real reply to this question here, in two or three short sentences.
             </p>
+            <HireCta onNavigate={() => setOpen(null)} />
           </div>
           <button
             ref={backRef}

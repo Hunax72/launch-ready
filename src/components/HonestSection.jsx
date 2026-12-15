@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { setScrollFade } from '../audio/heroMusic'
+import useMagnet from '../hooks/useMagnet'
 import portraitBig from '../assets/picsection3-full.webp'
 import portraitKnowMe from '../assets/picsection3.5-full.webp'
 import yoga from '../assets/cards section 3.5/pic1.webp'
@@ -63,9 +64,9 @@ const SHRINK_END = 0.7
 // top is this far down the screen (0 = top, 1 = bottom), paused at the second.
 const MUSIC_FADE_FROM = 0.31
 const MUSIC_FADE_TO = 0.09
-const INTRO_EXIT_START = 0.31
+// The slide holds still for this much scroll before the cards start to leave.
+const INTRO_EXIT_START = 0.12
 const POSE_AT = 0.61
-const ZOOM_FROM = 0.88
 const SHOW_PHONE = false
 // The personal cards clear as the portrait transitions into the photo card.
 const KNOW_EXIT = 0.04
@@ -88,12 +89,15 @@ const PORTRAIT_DEPTH = 0.82
 const CARD_LEFT = {
   w: 571,
   h: 318,
-  quad: [[170, 84], [708, 147], [708, 387], [170, 449]],
-  left: 62.9,
-  font: 24.8,
-  leading: 30.75,
-  top: 66.6,
-  stretch: 0.86,
+  quad: [[356, 196], [813, 248], [813, 464], [356, 506]],
+  // Even padding all round, at the text's natural proportions, so it follows
+  // the card's perspective instead of looking squeezed inside it. The right
+  // padding is wider because her hair crosses the card's right edge.
+  left: 50,
+  font: 20.4,
+  leading: 30.5,
+  top: 67.5,
+  stretch: 1,
   lines: [
     'Hey, I’m Jenesia Red! Your creative partner in',
     'making your next big launch a whole lot easier.',
@@ -106,12 +110,13 @@ const CARD_LEFT = {
 const CARD_RIGHT = {
   w: 615,
   h: 295,
-  quad: [[1308, 439], [1879, 375], [1893, 701], [1301, 674]],
-  left: 54.5,
-  font: 22.0,
-  leading: 26.0,
-  top: 56.0,
-  stretch: 0.862,
+  quad: [[1130, 391], [1592, 350], [1592, 632], [1130, 583]],
+  // Same even padding all round; clear of her hair, which crosses the left edge.
+  left: 48,
+  font: 19.9,
+  leading: 28,
+  top: 49.5,
+  stretch: 1,
   lines: [
     'If you’re sitting on an offer but don’t know where to start…',
     'If the thought of putting everything together feels like a',
@@ -131,10 +136,13 @@ const LETTER = {
   y: 520,
   w: 340,
   h: 480,
-  quad: [[476, 466], [767, 522], [767, 790], [476, 862]],
+  quad: [[444, 484], [761, 551], [715, 814], [377, 873]],
 }
+// "Creatives" is the same flat plane, pinned to a quad of its own (it sits
+// closer to her sleeve and leans a little less than "Funnels").
+const CREATIVES = { ...LETTER, quad: [[384, 467], [706, 535], [780, 821], [493, 890]] }
 
-const BUTTON = { top: 769, w: 267, h: 51, cx: 941.5 }
+const BUTTON = { top: 789, w: 273, h: 50, cx: 934 }
 
 // Both layouts are 1920 × 1080 Canva slides. On screens shorter than that, the
 // whole slide (portrait included) scales down to fit, centred, so nothing is
@@ -144,6 +152,11 @@ const SLIDE_HEIGHT = 1080
 // The big portrait on the slide, for both poses: where BIG_ANCHOR (her hairline)
 // lands, and its size relative to BIG. Measured from the design.
 const POSE = { x: 951, y: 204, scale: 0.676 }
+// The "Funnels Creatives" slide has her closer: bigger, higher and a touch to
+// the left, so only a sliver of her legs shows. As the cards leave she eases
+// back to POSE, where the Know-me portrait takes over.
+// (`squeeze`: the Canva photo is a touch narrower than its natural proportions.)
+const INTRO_POSE = { x: 942.5, y: 195.4, scale: 0.744, squeeze: 0.945 }
 
 // Maps the flat rectangle (0,0)–(w,h) onto four points as a CSS matrix3d
 // (use with transform-origin 0 0). Everything in px.
@@ -229,7 +242,7 @@ const COPY = [
   // First quote: hidden until then, then the original fade-up blur-in (it
   // sits over the photo, where a blurred preview looks odd).
   { withSwap: true, delay: 300, rise: true }, // first quote
-  { withSwap: true, delay: 450 }, // second quote
+  { hideUntilSwap: true }, // second quote (its spot is over the big portrait)
   {}, // closing quote
   { delay: 250 }, // sign-off
 ]
@@ -282,21 +295,21 @@ const WORDS = {
   Funnels: 'translate(307.6 760.2) scale(0.2340 0.7714)',
   Creatives: 'translate(322.8 948.8) scale(0.1325 0.5604)',
 }
-function Lettering({ word, tiltRef, planeRef, blend }) {
+function Lettering({ word, plane, tiltRef, planeRef, blend }) {
   return (
     <div
       aria-hidden="true"
       ref={tiltRef}
       className={TILT_CLASS}
-      style={{ mixBlendMode: blend, transformOrigin: tiltOrigin(LETTER.quad) }}
+      style={{ mixBlendMode: blend, transformOrigin: tiltOrigin(plane.quad) }}
     >
       <div
         ref={planeRef}
         className="absolute top-0 left-0"
-        style={{ width: u(LETTER.w), height: u(LETTER.h), transformOrigin: '0 0' }}
+        style={{ width: u(plane.w), height: u(plane.h), transformOrigin: '0 0' }}
       >
         <svg
-          viewBox={`${LETTER.x} ${LETTER.y} ${LETTER.w} ${LETTER.h}`}
+          viewBox={`${plane.x} ${plane.y} ${plane.w} ${plane.h}`}
           className="block h-full w-full overflow-visible"
         >
           <defs>
@@ -348,6 +361,7 @@ export default function HonestSection() {
   const backRef = useRef(null)
   const frontRef = useRef(null)
   const hireLayerRef = useRef(null)
+  const hireRef = useMagnet({ strength: 8 })
   const knowBackRef = useRef(null)
   const knowFrontRef = useRef(null)
   const phoneRef = useRef(null)
@@ -555,10 +569,14 @@ export default function HonestSection() {
       // between the photo and the panel). Her head rises above the top.
       Object.assign(boxRef.current.style, {
         left: u(L),
+        // Placed by its right edge (not by a width), like ProofSection's panel
+        // above, so both snap to the same pixel: a width left the edge on a
+        // half pixel, and a 1px blended column kinked the panel at the join.
+        right: u(1920 - R),
         top: u(CLIP_TOP),
-        width: u(R - L),
         height: u(B - CLIP_TOP),
-        clipPath: `inset(0 round 0 0 ${u(rBottom)} ${u(rBottom)})`,
+        // overflow clip, not clip-path: it snaps to whole pixels like the panel above
+        borderRadius: `0 0 ${u(rBottom)} ${u(rBottom)}`,
       })
       // Match the panel above, then fade to white as the panel shrinks.
       Object.assign(panelRef.current.style, {
@@ -606,12 +624,11 @@ export default function HonestSection() {
       // panel, only its first `viewH / unit` Canva px are visible.
       const viewH = scroller.clientHeight / unit
       const fit = Math.min(viewH, PANEL_FROM.bottom) / SLIDE_HEIGHT
-      const introZoom = lerp(ZOOM_FROM, 1, easeOut(clamp01(q / INTRO_EXIT_START)))
       for (const layer of [backRef.current, frontRef.current]) {
         layer.style.setProperty('--intro-exit-distance', u(960 * easeInOut(introExit)))
         Object.assign(layer.style, {
           transformOrigin: `${u(960)} 0`,
-          transform: `scale(${fit}) translateY(${u(SLIDE_HEIGHT)}) scale(${introZoom}) translateY(${u(-SLIDE_HEIGHT)})`,
+          transform: `scale(${fit})`,
         })
       }
       Object.assign(hireLayerRef.current.style, {
@@ -623,12 +640,22 @@ export default function HonestSection() {
       // The portraits sit on the same slide: where her head is on it.
       const headX = 960 + (POSE.x - 960) * fit
       const headY = POSE.y * fit
+      // The Funnels pose is closer; it eases back to POSE as the cards exit.
+      const settle = easeInOut(introExit)
+      const introX = 960 + (lerp(INTRO_POSE.x, POSE.x, settle) - 960) * fit
+      const introY = lerp(INTRO_POSE.y, POSE.y, settle) * fit
+      const introSize = lerp(INTRO_POSE.scale, POSE.scale, settle) * fit
+      // Held for the whole intro pose (no gradual widening as you scroll). The
+      // Know-me photo is at natural proportions, as in the mockup, so the cards
+      // around her sit where the design puts them; the change happens at the
+      // photo cut, where her expression changes anyway.
+      const introSqueeze = INTRO_POSE.squeeze
       // Pin each flat face (cards, lettering) onto its four corners (px at this size).
       for (const [ref, face] of [
         [leftCardRef, CARD_LEFT],
         [rightCardRef, CARD_RIGHT],
         [letterRef, LETTER],
-        [creativesRef, LETTER],
+        [creativesRef, CREATIVES],
       ]) {
         const quad = face.quad.map(([x, y]) => [x * unit, y * unit])
         ref.current.style.transform = quadMatrix(face.w * unit, face.h * unit, quad)
@@ -641,7 +668,7 @@ export default function HonestSection() {
         left: u(BIG.left - L),
         top: u(BIG.top - CLIP_TOP),
         transformOrigin: `${u(BIG_ANCHOR.x - BIG.left)} ${u(BIG_ANCHOR.y - BIG.top)}`,
-        transform: `translate(${u(headX - BIG_ANCHOR.x)}, ${u(headY - BIG_ANCHOR.y)}) scale(${POSE.scale * fit})`,
+        transform: `translate(${u(introX - BIG_ANCHOR.x)}, ${u(introY - BIG_ANCHOR.y)}) scale(${introSize * introSqueeze}, ${introSize})`,
       })
       cardRef.current.style.left = u(CARD.left - L)
       // The big portrait eases in a straight line from its pose on the slide to
@@ -683,6 +710,7 @@ export default function HonestSection() {
         const whole = box.top >= 0 && box.bottom <= vh
         toggle(el, 'shown', reached && whole)
         toggle(el, 'near', !cfg.rise && !cfg.withSwap)
+        toggle(el, 'late', Boolean(cfg.hideUntilSwap) && !swapped)
       })
 
       // String: measured as if the section weren't pinned, so it only grows
@@ -793,7 +821,7 @@ export default function HonestSection() {
 
         {/* White panel that shrinks into the photo card, with the big
             portrait shrinking on it and the card photo it hands over to */}
-        <div ref={boxRef} className="pointer-events-none absolute">
+        <div ref={boxRef} className="pointer-events-none absolute overflow-clip">
           <div ref={panelRef} className="intro-panel absolute right-0 bottom-0 left-0" />
 
           {/* Intro, behind her: two tilted cards and the lettering */}
@@ -858,6 +886,7 @@ export default function HonestSection() {
             >
               <Lettering
                 word="Funnels"
+                plane={LETTER}
                 tiltRef={(el) => (tiltRefs.current[2] = el)}
                 planeRef={letterRef}
                 blend="multiply"
@@ -967,6 +996,7 @@ export default function HonestSection() {
             style={{ width: u(1920), height: u(HEIGHT), opacity: 0 }}
           >
             <a
+              ref={hireRef}
               href="#contact"
               className="cta-ring pointer-events-auto absolute inline-flex items-center justify-center bg-brand-red font-extrabold whitespace-nowrap text-white uppercase transition-[background-color] duration-200 hover:bg-brand-red-dark"
               style={{
@@ -981,7 +1011,19 @@ export default function HonestSection() {
                 boxShadow: `0 ${u(8)} ${u(30)} rgba(0,0,0,0.12)`,
               }}
             >
-              HIRE ME. LET&apos;S TALK →
+              HIRE ME. LET&apos;S TALK
+              <svg
+                aria-hidden="true"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth={3.6}
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                style={{ width: u(18), height: u(18), marginLeft: u(7) }}
+              >
+                <path d="M3 12h16m-6-7 7 7-7 7" />
+              </svg>
             </a>
           </div>
 
@@ -997,6 +1039,7 @@ export default function HonestSection() {
             >
               <Lettering
                 word="Creatives"
+                plane={CREATIVES}
                 tiltRef={(el) => (tiltRefs.current[3] = el)}
                 planeRef={creativesRef}
               />

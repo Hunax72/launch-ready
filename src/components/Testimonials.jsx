@@ -1,8 +1,9 @@
 import { useEffect } from 'react'
 import useInView from '../hooks/useInView'
+import { TESTIMONIALS } from './testimonialData'
 
 /*
- * Pinned testimonial cards: 4:3 cards that
+ * Pinned testimonial cards: cards that
  * overlap, each angled in perspective and held by a strip of tape, their lower
  * half lost in a blur that deepens towards the bottom. Hover (or focus) a card
  * and it slides up out of the blur and faces front. Three sit in the middle
@@ -11,33 +12,33 @@ import useInView from '../hooks/useInView'
  */
 const u = (n) => `calc(${n} * var(--u))`
 
-// TODO(copy): placeholders only. Replace each with a real client quote.
-const TAGS = ['Sales page', 'Funnel', 'Creatives', 'Launch', 'Landing page', 'Reels', 'Email', 'Course page', 'Strategy', 'Branding']
-// Poses repeat every three cards: `turn` swings the card in 3D, `tilt` rolls
-// it, `drop` sets how low it hangs. Listed so that cards 2, 3 and 4 (the ones
-// in view at first) read left, middle, right.
+// Poses: `turn` swings the card in 3D, `tilt` rolls it, `drop` sets how low it
+// hangs. Read left to right they fan out (and repeat if more cards are added).
 const POSES = [
-  { turn: -14, tilt: -5, drop: 0 },
-  { turn: -20, tilt: -7, drop: 28 },
-  { turn: 12, tilt: 3.5, drop: 18 },
+  { turn: -18, tilt: -6, drop: 0 },
+  { turn: -10, tilt: -3, drop: 22 },
+  { turn: 10, tilt: 3, drop: 14 },
+  { turn: 18, tilt: 6, drop: 0 },
 ]
 // How far a card has to rise to clear the blur (plus its own drop).
-const RISE = 200
-const CARDS = TAGS.map((tag, i) => ({
-  tag,
-  ...POSES[i % POSES.length],
-  dark: i % 4 === 2,
-}))
+const RISE = 236
+const CARDS = TESTIMONIALS.map((testimonial, i) => ({ ...testimonial, ...POSES[i % POSES.length] }))
 
 // `shown` holds the cards' entrance back while the section is still hidden.
 export default function Testimonials({ shown = true }) {
   const [ref, inView] = useInView({ threshold: 0.25 })
 
-  // Start with cards 2 to 4 centred, so one peeks in from each side.
+  // With enough cards, start with cards 2 to 4 centred so one peeks in from
+  // each side. With four or fewer the row starts at the first card instead,
+  // and the last one peeks in from the right.
   useEffect(() => {
     const track = ref.current
     if (!track) return
     const centre = () => {
+      if (track.children.length < 5) {
+        track.scrollLeft = 0
+        return
+      }
       const first = track.children[1]
       const last = track.children[3]
       track.scrollLeft = (first.offsetLeft + last.offsetLeft + last.offsetWidth - track.clientWidth) / 2
@@ -75,57 +76,59 @@ export default function Testimonials({ shown = true }) {
       ref={ref}
       aria-label="Client testimonials"
       className="no-scrollbar absolute right-0 left-0 flex items-start overflow-x-auto overflow-y-hidden"
-      style={{ top: 'calc((var(--testi-head) + 270) * var(--u) + var(--testi-proof-room))', padding: `${u(230)} ${u(90)} ${u(2)}` }}
+      style={{ top: 'calc((var(--testi-head) + 238) * var(--u) + var(--testi-proof-room))', padding: `${u(262)} ${u(90)} ${u(2)}` }}
     >
       {CARDS.map((card, i) => (
         <li
-          key={card.tag}
+          key={card.name}
           className="testi-slot shrink-0"
           data-in={(shown && inView) || undefined}
-          style={{ width: u(520), marginLeft: i ? u(-42) : 0, marginTop: u(card.drop), '--d': `${i * 130}ms`, '--rise': u(RISE + card.drop) }}
+          style={{ width: u(620), marginLeft: i ? u(-42) : 0, marginTop: u(card.drop), '--d': `${i * 130}ms`, '--rise': u(RISE + card.drop) }}
         >
           <figure
             tabIndex={0}
-            className="testi-card relative flex flex-col"
+            className="testi-card relative flex flex-col bg-white text-[#222]"
             style={{
               '--tilt': `${card.tilt}deg`,
               '--turn': `${card.turn}deg`,
-              height: u(390),
-              padding: `${u(38)} ${u(40)} ${u(32)}`,
-              borderRadius: u(26),
-              background: card.dark ? '#b8192b' : '#fff',
-              color: card.dark ? '#fff' : '#222',
+              height: u(430),
+              padding: `${u(32)} ${u(46)} ${u(26)}`,
+              borderRadius: u(16),
             }}
           >
             <span
               aria-hidden="true"
               className="absolute left-1/2 -translate-x-1/2"
-              style={{ top: u(-13), width: u(116), height: u(28), borderRadius: u(5), background: card.dark ? '#f3ded9' : '#d62236' }}
+              style={{ top: u(-13), width: u(116), height: u(28), borderRadius: u(5), background: '#d62236' }}
             />
-            <div className="flex items-center justify-between" style={{ fontSize: u(20) }}>
-              <span aria-label="5 out of 5 stars" style={{ color: card.dark ? '#fff' : '#d62236', fontSize: u(24), letterSpacing: u(2) }}>
+            <div className="flex items-start justify-between" style={{ gap: u(16) }}>
+              <figcaption className="flex items-center" style={{ gap: u(14) }}>
+                <span
+                  aria-hidden="true"
+                  className="shrink-0 rounded-full bg-white"
+                  style={{ padding: u(3), border: `${u(1.5)} solid #6f6f6f` }}
+                >
+                  <img src={card.avatar} alt="" width="120" height="120" loading="lazy" className="block rounded-full object-cover" style={{ width: u(46), height: u(46) }} />
+                </span>
+                <span style={{ lineHeight: 1.25 }}>
+                  <strong className="block font-semibold" style={{ fontSize: u(21) }}>{card.name}</strong>
+                  <span className="block text-[#777]" style={{ fontSize: u(15) }}>{card.role}</span>
+                </span>
+              </figcaption>
+              <span aria-label="5 out of 5 stars" style={{ marginTop: u(6), color: '#d62236', fontSize: u(15), letterSpacing: u(1) }}>
                 ★★★★★
               </span>
-              <span
-                className="font-semibold"
-                style={{ padding: `${u(6)} ${u(16)}`, borderRadius: u(99), background: card.dark ? 'rgba(0,0,0,0.25)' : '#f0efee' }}
-              >
-                {card.tag}
-              </span>
             </div>
-            <blockquote style={{ marginTop: u(28), fontSize: u(29), lineHeight: 1.4, letterSpacing: '-0.03em' }}>
-              “Your client’s story goes here: where they were stuck, what you built for them, and what changed after launch.”
+            <blockquote style={{ marginTop: u(20), fontSize: u(19), lineHeight: 1.42, letterSpacing: '-0.01em' }}>
+              {card.quote}
             </blockquote>
-            <figcaption
-              className="mt-auto flex items-center"
-              style={{ gap: u(16), paddingTop: u(20), borderTop: `1px solid ${card.dark ? 'rgba(255,255,255,0.3)' : 'rgba(0,0,0,0.1)'}` }}
-            >
-              <span aria-hidden="true" className="shrink-0 rounded-full" style={{ width: u(58), height: u(58), background: card.dark ? '#f3ded9' : '#d9d6d3' }} />
-              <span style={{ lineHeight: 1.3 }}>
-                <strong className="block" style={{ fontSize: u(23) }}>Client name</strong>
-                <span className="block opacity-70" style={{ fontSize: u(20) }}>Role, business</span>
-              </span>
-            </figcaption>
+            <ul className="mt-auto flex flex-wrap" style={{ gap: u(8), paddingTop: u(14) }} aria-label="Services">
+              {card.tags.map((tag) => (
+                <li key={tag} className="font-semibold" style={{ padding: `${u(7)} ${u(16)}`, borderRadius: u(99), background: '#f0efee', fontSize: u(14) }}>
+                  {tag}
+                </li>
+              ))}
+            </ul>
           </figure>
         </li>
       ))}

@@ -1,4 +1,4 @@
-import portrait from '../assets/picsection 2.png'
+import portrait from '../assets/picsection 2.webp'
 import useInView from '../hooks/useInView'
 import { PANEL } from './panel'
 
@@ -73,6 +73,14 @@ export default function ProofSection() {
       onPointerCancel={resetTilt}
       style={{ '--u': 'calc(100cqw / 1920)', height: u(1000) }}
     >
+      {/* HonestSection's gradient mesh, fading out upward from its top edge:
+          only the strips beside the panel show */}
+      <div
+        aria-hidden="true"
+        className="honest-mesh-lead pointer-events-none absolute inset-x-0 bottom-0"
+        style={{ height: u(600) }}
+      />
+
       {/* The panel continues into HonestSection */}
       <div
         className="intro-panel absolute"

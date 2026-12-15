@@ -1,16 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
 import { QUESTIONS, recommendationFor } from './launchPlan'
 
-const REVIEW_STEP = QUESTIONS.length
-const RESULT_STEP = REVIEW_STEP + 1
 const number = (value) => String(value).padStart(2, '0')
 
-function Recommendation({ plan, headingRef, onReview, onRestart }) {
+function Recommendation({ plan, onRestart }) {
   return (
-    <div className="plan-panel plan-result">
-      <h3 ref={headingRef} tabIndex={-1} className="plan-card-title">{plan.title}</h3>
-      <p>{plan.description}</p>
-      <p>{plan.personalization}</p>
+    <div className="plan-result">
+      <h3 className="plan-card-title">{plan.title}</h3>
       <h4 className="plan-deliverables-heading">Recommended deliverables</h4>
       <ol className="plan-deliverables">
         {plan.deliverables.map((deliverable) => <li key={deliverable}>{deliverable}</li>)}
@@ -20,9 +16,8 @@ function Recommendation({ plan, headingRef, onReview, onRestart }) {
         <p>{plan.timeline}</p>
       </div>
       <p>You’ve identified what your business needs. Let’s talk about your project, refine the plan, and figure out how we can work together.</p>
-      <a href="#contact" className="plan-button plan-contact">LET’S GET THIS STARTED →</a>
+      <a href="#contact" className="plan-contact">LET’S GET THIS STARTED →</a>
       <div className="plan-result-actions">
-        <button type="button" onClick={onReview}>Review answers</button>
         <button type="button" onClick={onRestart}>Start over</button>
       </div>
     </div>
@@ -31,16 +26,11 @@ function Recommendation({ plan, headingRef, onReview, onRestart }) {
 
 export default function LaunchPlanSection() {
   const [answers, setAnswers] = useState({})
-  const [step, setStep] = useState(0)
-  const [editing, setEditing] = useState(false)
   const sectionRef = useRef(null)
   const headingRef = useRef(null)
-  const hasNavigated = useRef(false)
 
-  const question = QUESTIONS[step]
-  const selected = answers[question?.key] ?? []
   const answered = QUESTIONS.filter(({ key }) => answers[key]?.length).length
-  const plan = step === RESULT_STEP ? recommendationFor(answers) : null
+  const plan = recommendationFor(answers)
 
   useEffect(() => {
     const observer = new IntersectionObserver((entries) => {
@@ -54,31 +44,19 @@ export default function LaunchPlanSection() {
     return () => observer.disconnect()
   }, [])
 
-  useEffect(() => {
-    if (!hasNavigated.current) return
-    const heading = headingRef.current
-    heading?.focus({ preventScroll: true })
-    heading?.scrollIntoView({ block: 'nearest' })
-  }, [step])
-
-  const goTo = (nextStep, edit = false) => {
-    hasNavigated.current = true
-    setEditing(edit)
-    setStep(nextStep)
-  }
-
-  const selectAnswer = (value, checked) => {
+  const selectAnswer = ({ key, multiple }, value, checked) => {
     setAnswers((current) => {
-      if (!question.multiple) return { ...current, [question.key]: [value] }
-      const previous = current[question.key] ?? []
+      if (!multiple) return { ...current, [key]: [value] }
+      const previous = current[key] ?? []
       const next = checked ? [...previous, value] : previous.filter((answer) => answer !== value)
-      return { ...current, [question.key]: next }
+      return { ...current, [key]: next }
     })
   }
 
   const restart = () => {
     setAnswers({})
-    goTo(0)
+    headingRef.current.focus({ preventScroll: true })
+    sectionRef.current.scrollIntoView({ block: 'start' })
   }
 
   return (
@@ -86,74 +64,41 @@ export default function LaunchPlanSection() {
       <div className="plan-grid">
         <div>
           <header data-reveal="" className="plan-intro">
-            <h2 id="plan-heading">What’s Holding Your Business Back<span>?</span></h2>
-            <p>Answer 4 quick questions and find out what kind of support your business needs. Let’s get things moving.</p>
+            <h2 id="plan-heading" ref={headingRef} tabIndex={-1}>Launch<br />Game Plan<span aria-hidden="true" className="dot-square" /></h2>
+            <p>4 quick questions to find out what kind of support your business needs.</p>
           </header>
 
-          {question && (
-            <form key={question.key} className="plan-panel plan-interaction" onSubmit={(event) => {
-              event.preventDefault()
-              if (selected.length) goTo(editing ? REVIEW_STEP : step + 1)
-            }}>
-              <p className="plan-counter" id="plan-counter">{number(step + 1)} of {number(QUESTIONS.length)}</p>
-              <h3 id="plan-question" ref={headingRef} tabIndex={-1} aria-describedby="plan-counter">{question.title}</h3>
-              <p id="plan-instruction" className="plan-instruction">
-                {question.key === 'support' ? 'Choose one or more types of support.' : question.multiple ? 'Select all that apply.' : 'Select one answer.'}
-              </p>
-              <fieldset className="plan-options" aria-labelledby="plan-question" aria-describedby="plan-instruction">
+          {QUESTIONS.map((question, index) => (
+            <div key={question.key} className="plan-interaction">
+              <div className="plan-question-heading">
+                <span className="plan-counter">{number(index + 1)}</span>
+                <h3 id={`plan-question-${question.key}`}>{question.title}</h3>
+              </div>
+              {question.multiple && (
+                <p id={`plan-instruction-${question.key}`} className="plan-instruction">
+                  {question.key === 'support' ? 'Choose one or more types of support.' : 'Select all that apply.'}
+                </p>
+              )}
+              <fieldset
+                className="plan-options"
+                aria-labelledby={`plan-question-${question.key}`}
+                aria-describedby={question.multiple ? `plan-instruction-${question.key}` : undefined}
+              >
                 {question.options.map(([value, label]) => (
                   <label key={value} className="plan-option">
                     <input
                       type={question.multiple ? 'checkbox' : 'radio'}
                       name={`plan-${question.key}`}
                       value={value}
-                      checked={selected.includes(value)}
-                      onChange={(event) => selectAnswer(value, event.target.checked)}
+                      checked={answers[question.key]?.includes(value) ?? false}
+                      onChange={(event) => selectAnswer(question, value, event.target.checked)}
                     />
                     {label}
                   </label>
                 ))}
               </fieldset>
-              <div className="plan-actions">
-                {(step > 0 || editing) && (
-                  <button className="plan-button plan-button-secondary" type="button" onClick={() => goTo(editing ? REVIEW_STEP : step - 1)}>
-                    {editing ? 'Back to review' : 'Back'}
-                  </button>
-                )}
-                <button className="plan-button" type="submit" disabled={!selected.length}>
-                  {editing ? 'Save answer' : step === REVIEW_STEP - 1 ? 'Review answers' : 'Continue'}
-                </button>
-              </div>
-            </form>
-          )}
-
-          {step === REVIEW_STEP && (
-            <div className="plan-panel plan-interaction">
-              <h3 ref={headingRef} tabIndex={-1}>Review your answers</h3>
-              <dl className="plan-review">
-                {QUESTIONS.map(({ key, title, options }, index) => {
-                  const labels = options.filter(([value]) => answers[key]?.includes(value)).map(([, label]) => label)
-                  return (
-                    <div key={key} className="plan-review-row">
-                      <dt>{title}</dt>
-                      <dd>
-                        <span>{labels.join(' · ') || 'Choose an answer'}</span>
-                        <button type="button" onClick={() => goTo(index, true)} aria-label={`Edit answer to question ${index + 1}, ${title}`}>
-                          Edit
-                        </button>
-                      </dd>
-                    </div>
-                  )
-                })}
-              </dl>
-              <div className="plan-actions">
-                <button className="plan-button plan-button-secondary" type="button" onClick={() => goTo(REVIEW_STEP - 1)}>Back</button>
-                <button className="plan-button" type="button" disabled={answered !== QUESTIONS.length} onClick={() => goTo(RESULT_STEP)}>
-                  Show my recommendation
-                </button>
-              </div>
             </div>
-          )}
+          ))}
         </div>
 
         <div data-reveal="card" className="plan-card">
@@ -161,8 +106,11 @@ export default function LaunchPlanSection() {
             <p>{plan ? 'YOUR RECOMMENDED SUPPORT' : 'your launch game plan'}</p>
             <span className="font-bestie">Launch Ready!</span>
           </div>
+          <p role="status" className="sr-only">
+            {plan ? `Your recommendation is ready. ${plan.title}.` : `${answered} of ${QUESTIONS.length} answered`}
+          </p>
           {plan ? (
-            <Recommendation plan={plan} headingRef={headingRef} onReview={() => goTo(REVIEW_STEP)} onRestart={restart} />
+            <Recommendation plan={plan} onRestart={restart} />
           ) : (
             <div className="plan-preview">
               <h3 className="plan-card-title">Your recommendation shows up here.</h3>

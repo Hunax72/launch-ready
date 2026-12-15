@@ -677,11 +677,24 @@
     #222;
 }
 
-#honest {
-  background-color: #222;
+/* The gradient mesh is there from the start, so it's already showing down the
+   sides of the panel and is simply revealed as the panel shrinks, rather than
+   popping in when the card photo takes over. */
+/* The same mesh carried up past the section's top edge (the strip at the foot
+   of ProofSection, seen down the panel's sides), fading out upward, so the mesh
+   eases in as the section arrives instead of starting on a hard line. The
+   gradients mirror #honest's below: #honest is 1500 units tall, so 39% / 36%
+   of it are 585 / 540 units, and its top edge is this strip's bottom edge. */
+.honest-mesh-lead {
+  background-image:
+    radial-gradient(ellipse 58% calc(585 * var(--u)) at 77% 100%, #88445b, transparent 100%),
+    radial-gradient(ellipse 84% calc(540 * var(--u)) at 23% calc(100% + 105 * var(--u)), #9b5051, transparent 100%);
+  -webkit-mask-image: linear-gradient(to top, #000, transparent);
+  mask-image: linear-gradient(to top, #000, transparent);
 }
 
-#honest[data-swapped] {
+#honest {
+  background-color: #222;
   background-image:
     radial-gradient(ellipse 58% 39% at 77% 0%, #88445b, transparent 100%),
     radial-gradient(ellipse 84% 36% at 23% -7%, #9b5051, transparent 100%);
@@ -781,31 +794,41 @@
   font-weight: 900;
   letter-spacing: -0.065em;
   line-height: 0.96;
-  text-wrap: balance;
   text-transform: uppercase;
 }
 .plan-intro h2 span { color: #222; }
+/* A heading's full stop drawn as a square, sitting on the baseline. */
+.dot-square {
+  display: inline-block;
+  width: 0.2em;
+  height: 0.2em;
+  margin-left: 0.07em;
+  background: currentColor;
+}
 .plan-intro p {
-  max-width: 38ch;
-  margin-top: clamp(14px, 1.25cqw, 24px);
+  max-width: 42ch;
+  margin-top: clamp(18px, 1.5cqw, 32px);
   font-size: clamp(16px, calc(28 * var(--u)), 30px);
-  line-height: 1.3;
+  line-height: 1.1;
 }
 .plan-interaction {
   margin-top: clamp(24px, 1.75cqw, 36px);
   padding-top: clamp(16px, 1.35cqw, 26px);
   border-top: 1px solid rgb(255 255 255 / 45%);
 }
-.plan-interaction h3 {
+.plan-question-heading {
+  display: flex;
+  align-items: center;
+  gap: clamp(10px, 0.8cqw, 16px);
+}
+.plan-question-heading h3 {
   font-size: clamp(23px, calc(35 * var(--u)), 38px);
   font-weight: 800;
   letter-spacing: -0.035em;
   line-height: 1.1;
 }
-.plan-interaction h3, .plan-card-title { scroll-margin-top: 80px; }
-.plan-interaction h3:focus, .plan-card-title:focus { outline: none; }
 .plan-counter {
-  margin-bottom: 8px;
+  flex: none;
   color: #ffe2e5;
   font-size: clamp(13px, calc(17 * var(--u)), 18px);
   font-variant-numeric: tabular-nums;
@@ -845,41 +868,27 @@
 .plan-option:has(input:checked)::before { background: currentColor; }
 .plan-option:has(input:focus-visible) { outline: 2px solid #fff; outline-offset: 3px; }
 .plan-option input { position: absolute; width: 1px; height: 1px; opacity: 0; }
-.plan-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-  margin-top: 22px;
-}
-.plan-button {
+.plan-contact {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   min-height: 44px;
+  margin-top: 16px;
   padding: 9px 18px;
   border: 1px solid transparent;
   border-radius: 10px;
-  background: #fff;
-  color: #ae1e2d;
+  background: #ae1e2d;
+  color: #fff;
   font-weight: 800;
   text-align: center;
   cursor: pointer;
 }
-.plan-button:not(:disabled):hover { background: #ffdce0; }
-.plan-button:disabled { opacity: 0.65; cursor: default; }
-.plan-button:focus-visible, .plan-review button:focus-visible, .plan-result-actions button:focus-visible {
+.plan-contact:hover { background: #881624; }
+.plan-contact:focus-visible, .plan-result-actions button:focus-visible {
   outline: 2px solid currentColor;
   outline-offset: 3px;
 }
-.plan-actions .plan-button:focus-visible { outline-color: #fff; }
-.plan-button-secondary { border-color: rgb(255 255 255 / 50%); background: transparent; color: #fff; }
-.plan-button-secondary:not(:disabled):hover { background: rgb(255 255 255 / 14%); }
-.plan-review { margin-top: 12px; }
-.plan-review-row { padding: 10px 0; border-bottom: 1px solid rgb(255 255 255 / 35%); }
-.plan-review dt { font-weight: 750; }
-.plan-review dd { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.plan-review dd span { color: #ffe2e5; }
-.plan-review button, .plan-result-actions button {
+.plan-result-actions button {
   min-height: 44px;
   padding: 2px;
   text-decoration: underline;
@@ -887,7 +896,10 @@
   cursor: pointer;
 }
 .plan-card {
+  position: sticky;
+  top: clamp(24px, 4cqw, 72px);
   align-self: start;
+  overflow-anchor: none;
   padding: clamp(22px, calc(48 * var(--u)), 54px);
   border-radius: 8px;
   background: #fff;
@@ -919,16 +931,14 @@
 .plan-progress span { flex: 1; height: 7px; border-radius: 99px; background: #e7e2e0; }
 .plan-progress [data-answered] { background: #ae1e2d; }
 .plan-preview .plan-progress-label { margin-top: 10px; font-size: clamp(14px, calc(19 * var(--u)), 20px); }
-.plan-result { margin-top: 24px; }
+.plan-result { margin-top: 24px; animation: plan-in 260ms ease-out; }
 .plan-deliverables-heading { margin-top: 22px; font-weight: 800; }
 .plan-deliverables { margin-top: 7px; border-top: 1px solid #aaa; list-style: decimal inside; }
 .plan-deliverables li { padding: 8px 0; border-bottom: 1px solid #ded8d6; }
 .plan-deliverables li::marker { color: #ae1e2d; font-weight: 800; }
 .plan-service { margin-top: 14px; }
 .plan-service p + p { margin-top: 4px; color: #555; }
-.plan-contact { margin-top: 16px; background: #ae1e2d; color: #fff; }
-.plan-contact:not(:disabled):hover { background: #881624; }
-.plan-result-actions { display: flex; flex-wrap: wrap; gap: 8px 20px; margin-top: 8px; }
+.plan-result-actions { margin-top: 8px; }
 .plan-result-actions button { font-size: 0.9em; color: #555; }
 .plan [data-reveal] {
   transition:
@@ -940,7 +950,6 @@
   opacity: 0;
   translate: 0 16px;
 }
-.plan-panel { animation: plan-in 260ms ease-out; }
 @keyframes plan-in {
   from { opacity: 0; translate: 0 8px; }
 }
@@ -951,7 +960,7 @@
     row-gap: 32px;
     padding: 56px 20px;
   }
-  .plan-card { --plan-card-angle: 0deg; }
+  .plan-card { position: static; --plan-card-angle: 0deg; }
 }
 @media (max-width: 480px) {
   .plan-intro h2 { font-size: clamp(35px, 10vw, 48px); }
@@ -962,7 +971,7 @@
   .plan [data-reveal] { transition: none; }
   .plan [data-reveal]:not([data-in]) { opacity: 1; translate: none; }
   .plan-option:hover { translate: none; }
-  .plan-panel { animation: none; }
+  .plan-result { animation: none; }
 }
 
 /* "Let me Guess..." stage chips: light up (red square, red glow) once the
@@ -1437,9 +1446,7 @@
 .mp-glass {
   /* Frosted glass, like the proof pills ("8+ Years Tested") */
   background: linear-gradient(135deg, rgba(70, 64, 60, 0.46), rgba(70, 64, 60, 0.3));
-  border: 1.2px solid rgba(255, 255, 255, 0.55);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.45),
     inset 0 -1px 0 rgba(0, 0, 0, 0.08),
     0 18px 40px rgba(0, 0, 0, 0.3);
   -webkit-backdrop-filter: blur(14px) saturate(160%);
@@ -1623,6 +1630,11 @@
 
 #honest .blur-reveal:not([data-shown]) {
   pointer-events: none;
+}
+
+/* Copy that would sit over the big portrait stays hidden until the hand-over. */
+#honest .blur-reveal[data-late] {
+  opacity: 0;
 }
 
 .know-card {
@@ -2034,7 +2046,9 @@
   line-height: 1;
   letter-spacing: -0.035em;
 }
-.testimonials::before {
+.faq::before,
+.testimonials::before,
+.swap-stage::before {
   content: "";
   position: absolute;
   inset: 0;
@@ -2042,13 +2056,16 @@
   background-image:
     linear-gradient(to right, rgb(34 34 34 / 7%) 1px, transparent 1px),
     linear-gradient(to bottom, rgb(34 34 34 / 7%) 1px, transparent 1px);
-  background-size: max(24px, calc(64 * var(--u))) max(24px, calc(64 * var(--u)));
+  background-size: max(24px, calc(64 * var(--grid-u))) max(24px, calc(64 * var(--grid-u)));
   /* Fades in along an arch over the heading, and out again behind the cards */
   mask-image:
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1920 1100' preserveAspectRatio='none'%3E%3Cfilter id='b' x='-10%25' y='-20%25' width='120%25' height='140%25'%3E%3CfeGaussianBlur stdDeviation='38'/%3E%3C/filter%3E%3Cpath filter='url%28%23b%29' d='M-100 700 C80 580 190 460 363 360 S720 276 1136 273 S1440 320 1510 356 S1780 400 1826 438 L2020 590 V1200 H-100 Z'/%3E%3C/svg%3E"),
     linear-gradient(to bottom, #000 64%, transparent 90%);
   mask-size: 100% 100%;
   mask-composite: intersect;
+}
+.swap-stage::before {
+  content: none;
 }
 .testi-slot {
   opacity: 0;
@@ -2119,19 +2136,80 @@
 }
 
 /* ---------- Case studies ---------- */
-/* Gradient mesh fitted to the mockup's background, fading into the page. */
-.works-mesh {
-  background:
-    linear-gradient(to bottom, transparent 86%, var(--faq-testimonials-bg)),
-    radial-gradient(26.6% 41.9% at -3.7% 15.3%, rgb(169 80 104 / 0.665), rgb(169 80 104 / 0.558) 25%, rgb(169 80 104 / 0.332) 50%, rgb(169 80 104 / 0.106) 75%, rgb(169 80 104 / 0)),
-    radial-gradient(13.9% 68.9% at -4.4% 46.7%, rgb(196 94 90 / 0.631), rgb(196 94 90 / 0.53) 25%, rgb(196 94 90 / 0.316) 50%, rgb(196 94 90 / 0.101) 75%, rgb(196 94 90 / 0)),
-    radial-gradient(31.6% 61.1% at -10.4% 117.2%, rgb(183 83 90 / 1), rgb(183 83 90 / 0.84) 25%, rgb(183 83 90 / 0.5) 50%, rgb(183 83 90 / 0.16) 75%, rgb(183 83 90 / 0)),
-    radial-gradient(30.5% 49.5% at 115.4% 87.9%, rgb(190 124 139 / 1), rgb(190 124 139 / 0.84) 25%, rgb(190 124 139 / 0.5) 50%, rgb(190 124 139 / 0.16) 75%, rgb(190 124 139 / 0)),
-    radial-gradient(47.6% 91.3% at 124.9% 20.6%, rgb(211 187 187 / 0.894), rgb(211 187 187 / 0.751) 25%, rgb(211 187 187 / 0.447) 50%, rgb(211 187 187 / 0.143) 75%, rgb(211 187 187 / 0)),
-    radial-gradient(90% 106.1% at 52.5% 66%, rgb(245 245 246 / 0.805), rgb(245 245 246 / 0.676) 25%, rgb(245 245 246 / 0.402) 50%, rgb(245 245 246 / 0.129) 75%, rgb(245 245 246 / 0)),
-    #dfdfde;
+/* Same scale the testimonials' heading uses (see `.testimonials` and
+   `.swap .testimonials`), so the two headings match at every window size. */
+.works-tu {
+  --tu: calc(100cqw / 1920);
+  --grid-u: var(--tu);
+}
+@media (min-width: 701px) and (min-height: 561px) {
+  .works-tu {
+    --tu: min(100cqw / 1920, max(100vh, 640px) / 1130);
+  }
+}
+.works-title {
+  font-size: max(42px, calc(92 * var(--tu)));
+}
+.works-sub {
+  font-size: max(16px, calc(30 * var(--tu)));
 }
 
+.works-marquee {
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+  color: #e23849;
+  font: 800 max(9px, 1.7cqw)/1 var(--font-sans);
+  text-align: left;
+  white-space: nowrap;
+}
+.works-marquee-track {
+  display: flex;
+  flex: none;
+  width: max-content;
+  /* Two copies (about 254cqw) in 52s: 15% slower than before (~4.9cqw/s) */
+  animation: works-marquee 52s linear infinite;
+}
+.works-marquee-track > span { flex: none; }
+/* Runs left to right, down the strip's slope. */
+@keyframes works-marquee {
+  from { translate: -50% 0; }
+  to { translate: 0 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .works-marquee-track { animation: none; }
+}
+/* Background: the testimonials' gradient mesh (same blobs, same drift) and
+   fading grid, over the page colour. */
+.works-mesh {
+  overflow: hidden;
+  background: var(--faq-testimonials-bg);
+}
+.works-blobs {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  mask-image: linear-gradient(to bottom, transparent, #000 clamp(60px, 10cqw, 180px), #000 calc(100% - clamp(90px, 14cqw, 240px)), transparent);
+}
+.works-grid {
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(to right, rgb(34 34 34 / 7%) 1px, transparent 1px),
+    linear-gradient(to bottom, rgb(34 34 34 / 7%) 1px, transparent 1px);
+  background-size: max(24px, calc(64 * var(--grid-u))) max(24px, calc(64 * var(--grid-u)));
+  /* Same arch as the testimonials: fades in over the heading, out behind the cards */
+  mask-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1920 1100' preserveAspectRatio='none'%3E%3Cfilter id='b' x='-10%25' y='-20%25' width='120%25' height='140%25'%3E%3CfeGaussianBlur stdDeviation='38'/%3E%3C/filter%3E%3Cpath filter='url%28%23b%29' d='M-100 700 C80 580 190 460 363 360 S720 276 1136 273 S1440 320 1510 356 S1780 400 1826 438 L2020 590 V1200 H-100 Z'/%3E%3C/svg%3E"),
+    linear-gradient(to bottom, #000 64%, transparent 90%);
+  /* The section is taller than the screen (slanted top edge above it), so the
+     arch is sized to one screen and pinned to the bottom, where the screen sits
+     while the section is held. That puts it where the FAQ's arch is. */
+  mask-size: 100% max(100svh, 640px);
+  mask-position: 0 100%;
+  mask-repeat: no-repeat;
+  mask-composite: intersect;
+}
 /* Laid out on a 1920-wide artboard; `--testi-head` is where the heading sits. */
 .testimonials {
   --u: calc(100cqw / 1920);
@@ -2143,11 +2221,11 @@
 @media (min-width: 701px) and (min-height: 561px) {
   .swap {
     position: relative;
-    height: calc(var(--faq-height) + 40vh);
+    height: calc(var(--faq-height) + var(--swap-at) + 35vh);
   }
   .swap-mark {
     position: absolute;
-    top: 20vh;
+    top: calc(var(--swap-at) + 10vh);
   }
   .swap-stage {
     position: sticky;
@@ -2157,10 +2235,19 @@
     height: var(--faq-height);
   }
   .swap-layer {
+    position: relative;
     grid-area: 1 / 1;
     min-width: 0;
     min-height: 0;
     transition: opacity 400ms ease, filter 400ms ease;
+  }
+  .swap-stage::before {
+    content: "";
+    z-index: -1;
+  }
+  .swap .faq::before,
+  .swap .testimonials::before {
+    content: none;
   }
   /* no filter otherwise: it would stop the glass blurs inside from working */
   .swap-layer[data-off] {
@@ -2184,6 +2271,7 @@
 /* ---------- FAQ ---------- */
 .faq-testimonials {
   --faq-height: max(100vh, 640px);
+  --grid-u: calc(100cqw / 1920);
   position: relative;
   isolation: isolate;
   background: var(--faq-testimonials-bg);
@@ -2196,36 +2284,53 @@
   pointer-events: none;
   mask-image: linear-gradient(to bottom, transparent, #000 clamp(100px, 18cqw, 310px), #000 calc(100% - clamp(90px, 14cqw, 240px)), transparent);
 }
+@media (min-width: 701px) and (min-height: 561px) {
+  .faq-testimonials {
+    --grid-u: min(100cqw / 1920, var(--faq-height) / 1130);
+  }
+  .faq-gradient {
+    position: relative;
+    grid-area: 1 / 1;
+    inset: auto;
+    z-index: -2;
+    width: 100%;
+    height: 100%;
+  }
+}
 .faq-gradient::before,
-.faq-gradient::after {
+.faq-gradient::after,
+.works-blobs::before,
+.works-blobs::after {
   content: '';
   position: absolute;
   inset: -12%;
 }
-.faq-gradient::before {
-  background:
-    radial-gradient(ellipse 42% 30% at 93% 46%, #ba7b91b8, #d6a8b368 53%, transparent 100%),
-    radial-gradient(ellipse 44% 22% at 13% 73%, #d4a296a8, transparent 100%);
-  animation: faq-gradient-drift 22s ease-in-out infinite alternate;
+/* Free-form flowing ribbons, each built from stacked strokes of narrowing
+   width so the colour is deepest along the middle and melts away to the
+   sides (no edge to pick out), in the page's pinks only, standing still. */
+.faq-gradient::before,
+.works-blobs::before {
+  inset: 0;
+  background: url("data:image/svg+xml,%3Csvg%20xmlns=%27http://www.w3.org/2000/svg%27%20viewBox=%270%200%201920%201100%27%20preserveAspectRatio=%27none%27%3E%3Cdefs%3E%3Cfilter%20id=%27b%27%20x=%27-30%25%27%20y=%27-30%25%27%20width=%27160%25%27%20height=%27160%25%27%3E%3CfeGaussianBlur%20stdDeviation=%2728%27/%3E%3C/filter%3E%3C/defs%3E%3Cg%20filter=%27url(%23b)%27%20fill=%27none%27%20stroke-linecap=%27round%27%20stroke-linejoin=%27round%27%3E%3Cpath%20stroke=%27%23c8869c%27%20stroke-opacity=%270.17%27%20stroke-width=%27255%27%20d=%27M1990%20-60C1730%20110%201520%2040%201470%20250C1420%20470%201730%20420%201690%20650C1650%20870%201360%20790%201350%201000C1344%201100%201480%201150%201620%201180%27/%3E%3Cpath%20stroke=%27%23c8869c%27%20stroke-opacity=%270.17%27%20stroke-width=%27184%27%20d=%27M1990%20-60C1730%20110%201520%2040%201470%20250C1420%20470%201730%20420%201690%20650C1650%20870%201360%20790%201350%201000C1344%201100%201480%201150%201620%201180%27/%3E%3Cpath%20stroke=%27%23c8869c%27%20stroke-opacity=%270.17%27%20stroke-width=%27117%27%20d=%27M1990%20-60C1730%20110%201520%2040%201470%20250C1420%20470%201730%20420%201690%20650C1650%20870%201360%20790%201350%201000C1344%201100%201480%201150%201620%201180%27/%3E%3Cpath%20stroke=%27%23c8869c%27%20stroke-opacity=%270.17%27%20stroke-width=%2761%27%20d=%27M1990%20-60C1730%20110%201520%2040%201470%20250C1420%20470%201730%20420%201690%20650C1650%20870%201360%20790%201350%201000C1344%201100%201480%201150%201620%201180%27/%3E%3Cpath%20stroke=%27%23cc98a6%27%20stroke-opacity=%270.16%27%20stroke-width=%27230%27%20d=%27M-50%20130C190%2040%20440%20190%20370%20380C300%20570%2030%20510%2080%20720C130%20920%20390%20840%20430%201060%27/%3E%3Cpath%20stroke=%27%23cc98a6%27%20stroke-opacity=%270.16%27%20stroke-width=%27165%27%20d=%27M-50%20130C190%2040%20440%20190%20370%20380C300%20570%2030%20510%2080%20720C130%20920%20390%20840%20430%201060%27/%3E%3Cpath%20stroke=%27%23cc98a6%27%20stroke-opacity=%270.16%27%20stroke-width=%27106%27%20d=%27M-50%20130C190%2040%20440%20190%20370%20380C300%20570%2030%20510%2080%20720C130%20920%20390%20840%20430%201060%27/%3E%3Cpath%20stroke=%27%23cc98a6%27%20stroke-opacity=%270.16%27%20stroke-width=%2755%27%20d=%27M-50%20130C190%2040%20440%20190%20370%20380C300%20570%2030%20510%2080%20720C130%20920%20390%20840%20430%201060%27/%3E%3Cpath%20stroke=%27%23d9a3b4%27%20stroke-opacity=%270.14%27%20stroke-width=%27153%27%20d=%27M1090%201190C1250%20980%201480%201060%201620%20890C1760%20720%201890%20810%201990%20690%27/%3E%3Cpath%20stroke=%27%23d9a3b4%27%20stroke-opacity=%270.14%27%20stroke-width=%27110%27%20d=%27M1090%201190C1250%20980%201480%201060%201620%20890C1760%20720%201890%20810%201990%20690%27/%3E%3Cpath%20stroke=%27%23d9a3b4%27%20stroke-opacity=%270.14%27%20stroke-width=%2770%27%20d=%27M1090%201190C1250%20980%201480%201060%201620%20890C1760%20720%201890%20810%201990%20690%27/%3E%3Cpath%20stroke=%27%23d9a3b4%27%20stroke-opacity=%270.14%27%20stroke-width=%2737%27%20d=%27M1090%201190C1250%20980%201480%201060%201620%20890C1760%20720%201890%20810%201990%20690%27/%3E%3Cpath%20stroke=%27%23d9a3b4%27%20stroke-opacity=%270.12%27%20stroke-width=%27129%27%20d=%27M-60%20560C100%20470%20250%20560%20330%20650C410%20740%20330%20860%20220%20900%27/%3E%3Cpath%20stroke=%27%23d9a3b4%27%20stroke-opacity=%270.12%27%20stroke-width=%2793%27%20d=%27M-60%20560C100%20470%20250%20560%20330%20650C410%20740%20330%20860%20220%20900%27/%3E%3Cpath%20stroke=%27%23d9a3b4%27%20stroke-opacity=%270.12%27%20stroke-width=%2759%27%20d=%27M-60%20560C100%20470%20250%20560%20330%20650C410%20740%20330%20860%20220%20900%27/%3E%3Cpath%20stroke=%27%23d9a3b4%27%20stroke-opacity=%270.12%27%20stroke-width=%2731%27%20d=%27M-60%20560C100%20470%20250%20560%20330%20650C410%20740%20330%20860%20220%20900%27/%3E%3C/g%3E%3C/svg%3E") center / 100% 100% no-repeat;
 }
-.faq-gradient::after {
-  background:
-    radial-gradient(ellipse 37% 29% at 16% 34%, #c898a1a6, #ecd2cc40 59%, transparent 100%),
-    radial-gradient(ellipse 39% 24% at 86% 77%, #d1a0b383, transparent 100%);
-  animation: faq-gradient-drift 29s ease-in-out infinite alternate-reverse;
-}
-@keyframes faq-gradient-drift {
-  from { transform: translate3d(-3%, -4%, 0) rotate(-7deg) scale(1.06, 0.94); }
-  to { transform: translate3d(5%, 6%, 0) rotate(8deg) scale(0.94, 1.12); }
-}
-@media (prefers-reduced-motion: reduce) {
-  .faq-gradient::before,
-  .faq-gradient::after { animation: none; }
+.faq-gradient::after,
+.works-blobs::after {
+  content: none;
 }
 .faq {
   --faq-ink: #222222;
   color: var(--faq-ink);
   height: var(--faq-height);
+  padding-top: calc(72 * var(--grid-u));
+}
+/* The heading starts where the testimonials' does (`--testi-head`, 90). */
+@media (min-width: 701px) and (min-height: 561px) {
+  .faq { padding-top: calc(90 * var(--grid-u)); }
+}
+/* The heading and its intro follow the same scale as the testimonials'
+   (`--grid-u`: the artboard, shrunk to fit a held screen), so the two match. */
+.faq-head {
+  --u: calc(0.8 * var(--grid-u));
 }
 .faq-title {
   position: relative;
@@ -2244,14 +2349,16 @@
   transition: filter 350ms ease, opacity 350ms ease;
 }
 .faq[data-open] .faq-body {
-  filter: blur(8px);
+  filter: blur(20px);
   opacity: 0.25;
 }
 .faq-list {
   width: 100%;
-  max-width: calc(1200 * var(--u));
-  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 24%, #000 76%, transparent);
-  mask-image: linear-gradient(to bottom, transparent, #000 24%, #000 76%, transparent);
+  /* Just wider than the widest question, so only the questions themselves
+     scroll the list (the empty sides scroll the page). */
+  max-width: calc(1000 * var(--u));
+  overflow-anchor: none;
+  overscroll-behavior-y: contain;
 }
 .faq-item {
   opacity: 0;
@@ -2263,18 +2370,61 @@
   translate: 0 0;
 }
 .faq-pill {
+  position: relative;
   cursor: pointer;
   border-radius: 999px;
-  border: 1px solid color-mix(in srgb, var(--faq-ink) 14%, transparent);
-  background: color-mix(in srgb, var(--faq-ink) 4%, transparent);
+  border: 1px solid transparent;
   color: color-mix(in srgb, var(--faq-ink) 72%, transparent);
-  transition: background 200ms ease, border-color 200ms ease, color 200ms ease, scale 200ms ease;
+  transition: color 260ms ease, scale 260ms ease;
 }
+.faq-pill::before {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  pointer-events: none;
+  border-radius: inherit;
+  border: 1px solid var(--pill-border, color-mix(in srgb, var(--faq-ink) 14%, transparent));
+  background: var(--pill-bg, color-mix(in srgb, var(--faq-ink) 4%, transparent));
+  box-shadow: var(--pill-shadow, 0 2px 10px rgb(0 0 0 / 0.04));
+  -webkit-backdrop-filter: blur(var(--pill-backdrop-blur, 16px));
+  backdrop-filter: blur(var(--pill-backdrop-blur, 16px));
+  transition: background 260ms ease, border-color 260ms ease, box-shadow 260ms ease, backdrop-filter 260ms ease;
+}
+/* Fade the two pill layers without masking the scroller, so the glass can
+   sample the grid behind the FAQ. */
+@supports (animation-timeline: view()) {
+  .faq-item { view-timeline-name: --faq-question; }
+  .faq-pill::before,
+  .faq-pill > span {
+    animation: faq-edge-fade linear both;
+    animation-duration: auto;
+    animation-timeline: --faq-question;
+  }
+}
+/* One smooth swell across the whole list, like a wheel: full strength in the
+   middle (where the featured question sits), thinning steadily toward both
+   ends, and gone (`entry 100%` / `exit 0%`) before a question reaches the
+   list's top or bottom edge, so the clip never cuts anything that can still
+   be seen. The curve is mirrored, so the top fades like the bottom. */
+@keyframes faq-edge-fade {
+  entry 0% { opacity: 0; }
+  entry 100% { opacity: 0; }
+  cover 24% { opacity: 0.3; }
+  cover 37% { opacity: 0.72; }
+  cover 50% { opacity: 1; }
+  cover 63% { opacity: 0.72; }
+  cover 76% { opacity: 0.3; }
+  exit 0% { opacity: 0; }
+  exit 100% { opacity: 0; }
+}
+/* Frosted glass: white tint + shadow on hover/featured, no border. */
 .faq-pill:hover,
 .faq-pill:focus-visible,
 .faq-list:not(:has(.faq-pill:hover, .faq-pill:focus-visible)) .faq-pill[data-featured] {
-  border-color: color-mix(in srgb, var(--faq-ink) 55%, transparent);
-  background: color-mix(in srgb, var(--faq-ink) 13%, transparent);
+  --pill-border: transparent;
+  --pill-bg: rgb(255 255 255 / 0.5);
+  --pill-shadow: 0 10px 28px rgb(0 0 0 / 0.12);
+  --pill-backdrop-blur: 20px;
   color: var(--faq-ink);
   scale: 1.03;
   outline: none;
@@ -2284,21 +2434,63 @@
   text-transform: uppercase;
   color: color-mix(in srgb, var(--faq-ink) 70%, transparent);
 }
-.faq-answer {
-  animation: faq-in 350ms ease both;
-}
 .faq-card {
-  border: 1px solid color-mix(in srgb, var(--faq-ink) 28%, transparent);
-  background: color-mix(in srgb, var(--faq-ink) 9%, transparent);
-  -webkit-backdrop-filter: blur(14px);
-  backdrop-filter: blur(14px);
+  /* No box: the answer sits straight on the blurred list. */
+  position: relative;
+  animation: faq-in 250ms ease backwards;
 }
+/* The answer's button rises in like the hero's, after the text. */
+.faq-cta { animation: hero-fade 1000ms cubic-bezier(0.2, 0.8, 0.2, 1) 150ms both; }
 @keyframes faq-in {
-  from { opacity: 0; translate: 0 18px; }
+  from { opacity: 0; translate: 0 14px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .faq-body,
   .faq-item,
-  .faq-pill { transition: none; }
-  .faq-answer { animation: none; }
+  .faq-pill,
+  .faq-pill::before { transition: none; }
+  .faq-card,
+  .faq-cta { animation: none; }
+}
+
+/* ───────── Case study pop-up ─────────
+ * It flies out of the card that was clicked (--from-x/-y/-s are set from that
+ * card), decelerates smoothly into place (ease-out, no overshoot). Only the card moves, as one
+ * piece; nothing inside it animates separately. Closing snaps it back into the card. `display`/`overlay` are
+ * transitioned so the dialog stays on screen until that has finished. */
+@media (prefers-reduced-motion: no-preference) {
+  .case-dialog {
+    --ease-out: cubic-bezier(0.33, 1, 0.68, 1);
+    --pop: linear(0, 0.009, 0.035 2.1%, 0.141, 0.281 6.7%, 0.723 12.9%, 0.938 16.7%, 1.017, 1.077, 1.121, 1.149 24.3%, 1.159, 1.163, 1.161, 1.154 29.9%, 1.129 32.8%, 1.051 39.6%, 1.017 43.1%, 0.991, 0.977 51%, 0.974 53.8%, 0.975 57.1%, 0.997 69.8%, 1.003 76.9%, 1.004 83.8%, 1);
+    --launch: translate(var(--from-x, 0px), var(--from-y, 3rem)) scale(var(--from-s, 0.3)) rotate(-7deg);
+    opacity: 0;
+    transition: opacity 0.14s ease-in 0.04s, display 0.2s allow-discrete, overlay 0.2s allow-discrete;
+  }
+  .case-dialog[open] {
+    opacity: 1;
+    transition: opacity 0.25s ease-out;
+  }
+  .case-dialog::backdrop {
+    opacity: 0;
+    transition: opacity 0.2s ease, display 0.2s allow-discrete, overlay 0.2s allow-discrete;
+  }
+  .case-dialog[open]::backdrop {
+    opacity: 1;
+    transition: opacity 0.2s ease-out;
+  }
+
+  .case-card {
+    transform: var(--launch);
+    transition: transform 0.2s cubic-bezier(0.55, 0, 0.8, 0.3);
+  }
+  .case-dialog[open] .case-card {
+    transform: none;
+    transition: transform 0.9s var(--ease-out);
+  }
+  @starting-style {
+    .case-dialog[open] { opacity: 0; }
+    .case-dialog[open]::backdrop { opacity: 0; }
+    .case-dialog[open] .case-card { transform: var(--launch); }
+  }
+
 }

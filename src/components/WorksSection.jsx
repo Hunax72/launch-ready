@@ -6,95 +6,166 @@ import LaunchPlanSection from './LaunchPlanSection'
 import { PLATE_PIN } from './plate'
 import Testimonials from './Testimonials'
 import SwapStage from './SwapStage'
+import useInView from '../hooks/useInView'
 
 const u = (n) => `calc(${n} * var(--u))`
 // How far this section reaches up over the one before it (its slanted edge).
 const EDGE = '7.5cqw'
+// How much of the section's top the slanted bar and its shadow take up.
+const SLANT = '12.6cqw'
 const PLATE_PIN_WIDTH = `${(PLATE_PIN / 1920) * 100}cqw`
+const MARQUEE_TEXT = 'FUNNELS • SLAAAY • NO HALF-ASSING • BIG LAUNCH • NO CHAOS • JUST STRATEGY • NO GUESSWORK • RESULTS • AUTOMATIONS • DIGITAL MAGIC'
 // Where a card sits, by how many places it is from the centre (either side).
 // The ones past the second are out of sight, waiting to slide in.
 const PLACES = [
-  { x: '0px', turn: 0, look: 'z-3' },
-  { x: 'max(24.5*var(--k),161px)', turn: 26, look: 'z-2 opacity-[0.54] blur-[clamp(1.5px,0.24cqw,4.6px)] hover:opacity-100 hover:blur-none' },
-  { x: 'max(43*var(--k),290px)', turn: 68, look: 'z-1 opacity-20 blur-[clamp(2px,0.32cqw,6px)] hover:opacity-100 hover:blur-none' },
-  { x: 'max(62*var(--k),420px)', turn: 70, look: 'pointer-events-none opacity-0' },
+  { x: '0px', turn: [0, 0], pull: [1, 1], scale: 1, look: 'z-3' },
+  { x: 'max(24.5*var(--k),161px)', turn: [18, 50], pull: [1, 0.9], scale: 0.95, look: 'z-2 opacity-[0.54] blur-[clamp(1.5px,0.24cqw,4.6px)] hover:opacity-100 hover:blur-none' },
+  { x: 'max(43*var(--k),290px)', turn: [70, 72], pull: [1, 0.93], scale: 0.76, look: 'z-1 opacity-20 blur-[clamp(2px,0.32cqw,6px)] hover:opacity-100 hover:blur-none' },
+  { x: 'max(62*var(--k),420px)', turn: [72, 72], pull: [1, 0.93], scale: 0.6, look: 'pointer-events-none opacity-0' },
 ]
 // Cards kept mounted on each side, so any click slides rather than pops.
 const REACH = 5
 const FOCUS_RING = 'focus-visible:outline-2 focus-visible:outline-offset-[3px] focus-visible:outline-[#a5192a]'
-const SITE_LINK = 'truncate text-[length:max(10px,calc(0.62*var(--k)))] underline'
+const SITE_LINK = 'truncate text-[3.5cqw] leading-[1.2] tracking-[-0.02em] underline'
 
 // One card, `offset` places from the centre. The centre one opens the case
 // study; any other is a button that brings itself to the centre.
-function WorkCard({ study, offset, onCentre, onOpen, centreRef }) {
+const prefersReducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
+
+// The video of the centred card: a muted loop that plays by itself, showing the
+// still until it does. `playing` is false while it should rest (off screen,
+// being dragged, or covered by the expanded view).
+function CentreVideo({ study, playing, delay }) {
+  const videoRef = useRef(null)
+  useEffect(() => {
+    const video = videoRef.current
+    if (!playing || prefersReducedMotion()) {
+      video.pause()
+      return
+    }
+    // Wait for the slide to settle: decoding mid-animation is what stutters.
+    const timer = setTimeout(() => video.play().catch(() => {}), delay)
+    return () => clearTimeout(timer)
+  }, [playing, delay])
+
+  return (
+    <video
+      ref={videoRef}
+      className="pointer-events-none block aspect-[420/460] h-auto w-full object-cover object-top"
+      src={study.video}
+      poster={study.poster ?? study.still}
+      preload="auto"
+      muted
+      loop
+      playsInline
+      disablePictureInPicture
+      tabIndex={-1}
+      aria-hidden="true"
+    />
+  )
+}
+
+function WorkCard({ study, offset, dragOffset, isDragging, slideDuration, playing, onCentre, onOpen, centreRef }) {
   const distance = Math.abs(offset)
   const centred = offset === 0
-  const { x, turn, look } = PLACES[Math.min(distance, PLACES.length - 1)]
+  const still = study.poster ?? study.still
+  const { x, turn: turns, pull, scale, look } = PLACES[Math.min(distance, PLACES.length - 1)]
   const side = Math.sign(offset)
+  // The mockup is lopsided: the card left of centre is turned less than the right one.
+  const turn = side < 0 ? turns[0] : turns[1]
 
   return (
     <article
-      className={`relative flex w-[var(--card-width)] flex-col rounded-[var(--card-radius)] bg-white text-left shadow-[0_clamp(8px,calc(1*var(--k)),19px)_clamp(24px,calc(3*var(--k)),58px)_#00000061] transition-[transform,filter,opacity] duration-500 ease-[cubic-bezier(0.3,0.7,0.2,1)] [grid-area:1/1] motion-reduce:transition-none ${look}`}
-      style={{ transform: `translateX(calc(${side} * ${x})) perspective(850px) rotateY(${-side * turn}deg)` }}
+      className={`relative flex aspect-[227/350] w-[var(--card-width)] flex-col overflow-hidden rounded-[calc(var(--card-width)*0.074)] text-left shadow-[0_clamp(8px,calc(1*var(--k)),19px)_clamp(24px,calc(3*var(--k)),58px)_#00000061] [container-type:inline-size] [grid-area:1/1] motion-reduce:transition-none ${isDragging ? 'transition-none' : 'transition-[transform,filter,opacity,scale] ease-[cubic-bezier(0.06,0.8,0.12,1)]'} ${centred && !isDragging ? 'hover:scale-105' : ''} ${look}`}
+      style={{
+        // The thin coloured frame round the preview, fading to white below it
+        background: `linear-gradient(180deg, #fff0 50%, #fff 80%), linear-gradient(115deg, ${study.cardFrame.join(', ')})`,
+        transform: `translateX(calc(${side} * ${side < 0 ? pull[0] : pull[1]} * ${x} + ${dragOffset}px)) perspective(850px) rotateY(${-side * turn}deg) scale(${scale})`,
+        transitionDuration: isDragging ? undefined : `${slideDuration}ms, ${slideDuration}ms, ${slideDuration}ms, 220ms`,
+      }}
       aria-hidden={distance > 1 || undefined}
     >
-      <div className="relative">
-        <img
-          className="block aspect-[420/460] h-auto w-full rounded-[var(--card-radius)] object-cover object-top"
-          src={study.poster}
-          alt=""
-          width={860}
-          height={945}
-          draggable={false}
-        />
-        {centred && (
-          <button
-            ref={centreRef}
-            className={`group absolute inset-0 cursor-pointer rounded-[var(--card-radius)] ${FOCUS_RING}`}
-            type="button"
-            onClick={onOpen}
-            aria-label={`Preview ${study.project}`}
-          >
-            <span
-              className="absolute top-1/2 left-1/2 grid aspect-square w-[clamp(38px,calc(3.2*var(--k)),62px)] -translate-1/2 place-items-center rounded-full bg-[#0a1c24d1] text-[length:clamp(14px,calc(1.2*var(--k)),23px)] text-white group-hover:bg-[#b81d2c]"
-              aria-hidden="true"
-            >▶</span>
-          </button>
-        )}
+      <div className="relative z-1 p-[1.3cqw] pb-0">
+        <div className="relative overflow-hidden rounded-[6.6cqw]">
+          {/* Only the centred card has a video (the rest are stills), so just
+              one is ever decoded. It starts once the card has slid into place. */}
+          {centred ? (
+            <CentreVideo study={study} playing={playing} delay={slideDuration * 0.6} />
+          ) : (
+            <img
+              className="block aspect-[221/245] h-auto w-full object-cover object-top"
+              src={still}
+              alt=""
+              width={720}
+              height={798}
+              loading="lazy"
+              decoding="async"
+              draggable={false}
+            />
+          )}
+        </div>
       </div>
-      <div className="grid gap-[0.35em] p-[clamp(12px,calc(1.35*var(--k)),26px)] text-[length:clamp(12px,calc(0.9*var(--k)),17px)] leading-[1.05] tracking-[-0.04em]">
-        <p className="font-bold">{study.client}</p>
-        <p className="font-extrabold uppercase" style={{ color: study.cardColors[0] }}>
+      {/* On the centred card the text sits above the card-wide button but lets
+          clicks fall through to it; only the site link takes its own. */}
+      <div className={`relative flex min-h-0 flex-1 flex-col pl-[8.4cqw] pr-[14cqw] pt-[10.4cqw] pb-[8.5cqw] ${centred ? 'pointer-events-none z-3' : 'z-1'}`}>
+        <p className="text-[5.05cqw] leading-[1.2] font-semibold tracking-[-0.03em] text-[#222]">{study.client}</p>
+        {/* One gradient runs left to right across the whole title */}
+        <p
+          className="mt-[2.15cqw] w-fit max-w-full bg-clip-text pr-[0.12em] text-[5.2cqw] leading-[0.83] font-semibold tracking-[-0.085em] text-transparent uppercase"
+          style={{ backgroundImage: `linear-gradient(${study.cardColors.length > 2 ? 'to bottom right' : 'to right'}, ${study.cardColors.join(', ')})` }}
+        >
           {study.card.lines[0]}
           <br />
-          <span style={{ color: study.cardColors[1] }}>{study.card.lines[1]}</span>
+          {study.card.lines[1]}
         </p>
-        {centred ? (
-          <a className={`${SITE_LINK} ${FOCUS_RING}`} style={{ color: study.cardColors[1] }} href={study.card.url}>
-            {study.card.url.replace(/^https:\/\/(www\.)?|\/$/g, '')}
+        {study.card.url && (centred ? (
+          <a className={`${SITE_LINK} pointer-events-auto relative mt-auto w-fit max-w-full ${FOCUS_RING}`} style={{ color: study.cardUrl }} href={study.card.url} target="_blank" rel="noreferrer">
+            {study.card.url.replace(/^https?:\/\/|\/$/g, '')}
           </a>
         ) : (
-          <span className={SITE_LINK} style={{ color: study.cardColors[1] }}>
-            {study.card.url.replace(/^https:\/\/(www\.)?|\/$/g, '')}
+          <span className={`${SITE_LINK} mt-auto`} style={{ color: study.cardUrl }}>
+            {study.card.url.replace(/^https?:\/\/|\/$/g, '')}
           </span>
-        )}
+        ))}
       </div>
-      {!centred && (
-        <button
-          className={`absolute inset-0 cursor-pointer rounded-[var(--card-radius)] ${FOCUS_RING}`}
-          type="button"
-          onClick={onCentre}
-          tabIndex={distance > 1 ? -1 : 0}
-          aria-label={`Show ${study.project}`}
-        />
-      )}
+      {/* Anywhere on the card: the centred one opens the preview, the others
+          slide to the centre. */}
+      <button
+        ref={centred ? centreRef : undefined}
+        className={`absolute inset-0 z-2 cursor-pointer rounded-[7.4cqw] ${FOCUS_RING}`}
+        type="button"
+        onClick={centred ? onOpen : onCentre}
+        tabIndex={distance > 1 ? -1 : 0}
+        aria-label={`${centred ? 'Preview' : 'Show'} ${study.project}`}
+      />
     </article>
   )
 }
 
 export default function WorksSection() {
   const dialogRef = useRef(null)
-  const openPreview = () => dialogRef.current.showModal()
+  // While the expanded view is open its video plays, so the card's one rests.
+  const [previewOpen, setPreviewOpen] = useState(false)
+  const openPreview = () => {
+    const dialog = dialogRef.current
+    // The pop-up grows out of the clicked card (and shrinks back into it):
+    // tell the CSS where that card is, and how big, compared with the pop-up.
+    const card = centreRef.current?.getBoundingClientRect()
+    if (card) {
+      const popupWidth = Math.min(1180, window.innerWidth - 2 * Math.max(52, Math.min(0.08 * window.innerWidth, 136)), 1.65 * window.innerHeight)
+      dialog.style.setProperty('--from-x', `${card.left + card.width / 2 - window.innerWidth / 2}px`)
+      dialog.style.setProperty('--from-y', `${card.top + card.height / 2 - window.innerHeight / 2}px`)
+      dialog.style.setProperty('--from-s', Math.max(0.12, Math.min(0.6, card.width / popupWidth)).toFixed(3))
+    }
+    dialog.showModal()
+    setPreviewOpen(true)
+  }
+  useEffect(() => {
+    const dialog = dialogRef.current
+    const onClose = () => setPreviewOpen(false)
+    dialog.addEventListener('close', onClose)
+    return () => dialog.removeEventListener('close', onClose)
+  }, [])
   // How far the endless carousel has turned; the expanded view follows it.
   const [position, setPosition] = useState(0)
   const move = (by) => setPosition((p) => p + by)
@@ -109,6 +180,101 @@ export default function WorksSection() {
   }, [position])
   // The sticky offset below needs the section's height.
   const sectionRef = useRef(null)
+  const [inViewRef, inView] = useInView({ threshold: 0.2 })
+  const setRefs = (el) => {
+    sectionRef.current = el
+    inViewRef.current = el
+  }
+
+  // Swipe / pointer drag state for the carousel.
+  const [dragOffset, setDragOffset] = useState(0)
+  const [isDragging, setIsDragging] = useState(false)
+  const [slideDuration, setSlideDuration] = useState(1400)
+  const dragState = useRef({ active: false, locked: null, startX: 0, startY: 0, lastX: 0, lastTime: 0, vx: 0 })
+  const justDragged = useRef(false)
+
+  const handlePointerDown = (e) => {
+    if (e.button !== 0 && e.pointerType === 'mouse') return
+    dragState.current = {
+      active: true,
+      locked: null,
+      startX: e.clientX,
+      startY: e.clientY,
+      lastX: e.clientX,
+      lastTime: performance.now(),
+      vx: 0,
+    }
+  }
+
+  const handlePointerMove = (e) => {
+    const state = dragState.current
+    if (!state.active) return
+    const dx = e.clientX - state.startX
+    const dy = e.clientY - state.startY
+
+    if (state.locked === null) {
+      if (Math.abs(dy) > Math.abs(dx) && Math.abs(dy) > 8) {
+        state.active = false
+        return
+      }
+      if (Math.abs(dx) > 8 && Math.abs(dx) >= Math.abs(dy)) {
+        state.locked = 'x'
+        setIsDragging(true)
+        e.currentTarget.setPointerCapture?.(e.pointerId)
+      } else {
+        return
+      }
+    }
+
+    const now = performance.now()
+    const dt = now - state.lastTime
+    if (dt > 0) {
+      state.vx = (e.clientX - state.lastX) / dt
+    }
+    state.lastX = e.clientX
+    state.lastTime = now
+    setDragOffset(dx)
+  }
+
+  const endDrag = (e) => {
+    const state = dragState.current
+    if (!state.active) return
+    state.active = false
+
+    if (state.locked === 'x') {
+      const dx = e.clientX - state.startX
+      const speed = Math.abs(state.vx)
+      if (Math.abs(dx) > 50 || (Math.abs(dx) > 20 && speed > 0.25)) {
+        const steps = speed > 1.6 ? 3 : speed > 0.9 ? 2 : 1
+        setSlideDuration(steps > 1 ? 1700 : 1400)
+        move((dx < 0 ? 1 : -1) * steps)
+      } else {
+        setSlideDuration(1100)
+      }
+      justDragged.current = true
+      requestAnimationFrame(() => {
+        justDragged.current = false
+      })
+    }
+
+    setIsDragging(false)
+    setDragOffset(0)
+  }
+
+  const handleClickCapture = (e) => {
+    if (justDragged.current) {
+      e.stopPropagation()
+      e.preventDefault()
+    }
+  }
+
+  const enter = (step) => ({
+    opacity: inView ? 1 : 0,
+    transform: inView ? 'translateY(0)' : 'translateY(40px)',
+    transition: 'opacity 900ms ease-out, transform 1100ms cubic-bezier(0.16, 1, 0.3, 1)',
+    transitionDelay: inView ? `${step * 120}ms` : '0ms',
+  })
+
   useLayoutEffect(() => {
     const section = sectionRef.current
     const observer = new ResizeObserver(() => {
@@ -144,40 +310,61 @@ export default function WorksSection() {
       {/* Links land here: the section itself may be held away from its place */}
       <div id="work" />
       <section
-        ref={sectionRef}
+        ref={setRefs}
         onFocus={revealFocused}
         style={{
           bottom: `calc(${EDGE} - var(--height, 200vh))`,
+          // Once its slant (and the slant's shadow) has scrolled off, the
+          // section stays put for a while: it fills the screen exactly, with
+          // nothing of the next section showing. The spacer below is that stay.
+          top: `calc(0px - ${SLANT})`,
           // Nothing above the slant, so the list behind stays clickable
           clipPath: `polygon(0 0, 100% ${EDGE}, 100% 100%, 0 100%)`,
         }}
-        className="sticky isolate pt-[clamp(84px,calc(8.2cqw+3.2*var(--k)),259px)] pb-[clamp(24px,calc(2.4*var(--k)),46px)] [--k:min(0.82cqw,1.65svh)] text-center text-[#222]"
+        className="works-tu sticky isolate min-h-[calc(100svh+12.6cqw)] pt-[clamp(110px,calc(12.6cqw+5*var(--k)),340px)] pb-[clamp(24px,calc(2.4*var(--k)),46px)] [--k:min(0.82cqw,1.65svh)] text-center text-[#222]"
         aria-labelledby="work-heading"
       >
         <div
           aria-hidden="true"
           className="works-mesh pointer-events-none absolute inset-x-0 top-0 -bottom-px -z-2 [clip-path:polygon(0_3.9cqw,100%_11.4cqw,100%_100%,0_100%)]"
-        />
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 top-0 -z-1 h-[3.9cqw] origin-top-left skew-y-[4.29deg] bg-[#080808] shadow-[0_0.45cqw_0.7cqw_#00000052]"
-        />
-        <header className="px-5">
-          <h2 id="work-heading" className="relative inline-block text-[length:clamp(42px,calc(5*var(--k)),96px)] leading-[0.93] font-black tracking-[-0.07em] uppercase">
+        >
+          {/* The testimonials' drifting gradient mesh and fading grid */}
+          <div className="works-blobs" />
+          <div className="works-grid" />
+        </div>
+        <div className="works-marquee pointer-events-none absolute inset-x-0 top-0 -z-1 h-[3.9cqw] origin-top-left skew-y-[4.29deg] bg-[#080808] shadow-[0_0.45cqw_0.7cqw_#00000052]">
+          {/* Four copies in a row, with no space between them, so the text runs on
+              unbroken; the track slides by half (two copies) and starts over. */}
+          <div className="works-marquee-track">
+            {[0, 1, 2, 3].map((copy) => (
+              <span key={copy} aria-hidden={copy > 0 || undefined}>
+                {MARQUEE_TEXT}<span className="mx-[0.3em]" aria-hidden="true">•</span>
+              </span>
+            ))}
+          </div>
+        </div>
+        <header className="px-5 motion-reduce:!opacity-100 motion-reduce:!transform-none motion-reduce:!transition-none" style={enter(0)}>
+          <h2 id="work-heading" className="works-title relative inline-block leading-[0.93] font-black tracking-[-0.07em] uppercase">
             <span
               aria-hidden="true"
               className="font-smooth absolute top-[0.4em] left-[-0.87em] -z-1 origin-left [transform:rotate(-13deg)_scaleX(0.72)] text-[length:0.68em] leading-none font-normal tracking-normal whitespace-nowrap text-[#ca8c94] normal-case"
             >take a Look</span>
-            Case<br />Studies<span className="text-brand-red-dark">.</span>
+            Case<br />Studies<span aria-hidden="true" className="dot-square text-brand-red-dark" />
           </h2>
-          <p className="mt-[1.2em] text-[length:clamp(16px,calc(1.55*var(--k)),30px)] leading-[1.12] tracking-[-0.04em]">
+          <p className="works-sub mt-[1.2em] leading-[1.12] tracking-[-0.04em]">
             A little preview of what I&rsquo;ve been creating<br className="hidden sm:inline" />{' '}
             for coaches, consultants, and service-based entrepreneurs.
           </p>
         </header>
 
         <div
-          className="relative grid justify-items-center overflow-clip pt-[clamp(22px,calc(2.4*var(--k)),46px)] pb-[clamp(36px,calc(5.2*var(--k)),100px)] [--card-width:clamp(180px,calc(16.7*var(--k)),360px)] [--card-radius:clamp(16px,calc(1.55*var(--k)),28px)] [mask-image:linear-gradient(to_right,transparent_1%,black_15%,black_85%,transparent_99%)]"
+          onPointerDown={handlePointerDown}
+          onPointerMove={handlePointerMove}
+          onPointerUp={endDrag}
+          onPointerCancel={endDrag}
+          onClickCapture={handleClickCapture}
+          style={enter(1)}
+          className="relative grid touch-pan-y select-none cursor-grab active:cursor-grabbing justify-items-center overflow-clip pt-[clamp(22px,calc(2.4*var(--k)),46px)] pb-[clamp(36px,calc(5.2*var(--k)),100px)] [--card-width:clamp(180px,calc(16.7*var(--k)),360px)] [--card-radius:clamp(16px,calc(1.55*var(--k)),28px)] [mask-image:linear-gradient(to_right,transparent_1%,black_15%,black_85%,transparent_99%)] motion-reduce:!opacity-100 motion-reduce:!transform-none motion-reduce:!transition-none"
         >
           {Array.from({ length: REACH * 2 + 1 }, (_, i) => {
             const offset = i - REACH
@@ -188,10 +375,15 @@ export default function WorksSection() {
                 key={at}
                 study={CASES[caseAt(at)]}
                 offset={offset}
+                dragOffset={dragOffset}
+                isDragging={isDragging}
+                slideDuration={slideDuration}
+                playing={inView && !isDragging && !previewOpen}
                 centreRef={centreRef}
                 onOpen={openPreview}
                 onCentre={() => {
                   refocus.current = true
+                  setSlideDuration(1400)
                   move(offset)
                 }}
               />
@@ -199,21 +391,24 @@ export default function WorksSection() {
           })}
         </div>
         <button
-          className={`cursor-pointer px-3 py-2 text-[length:clamp(12px,calc(0.9*var(--k)),17px)] tracking-[0.2em] hover:underline ${FOCUS_RING}`}
+          className={`cursor-pointer px-3 py-2 text-[length:clamp(12px,calc(0.9*var(--k)),17px)] tracking-[0.2em] hover:underline motion-reduce:!opacity-100 motion-reduce:!transform-none motion-reduce:!transition-none ${FOCUS_RING}`}
+          style={enter(2)}
           type="button"
           onClick={openPreview}
         >Click to preview case study</button>
 
         <CaseStudyModal dialogRef={dialogRef} position={position} onMove={move} />
       </section>
+      {/* How long the section stays on screen, full, before the next one comes up */}
+      <div aria-hidden="true" style={{ height: '45svh' }} />
       </div>
 
       <LaunchPlanSection />
 
       <div className="faq-testimonials">
-        <div className="faq-gradient" aria-hidden="true" />
         {/* On screens with room, the testimonials take the FAQ's place */}
         <SwapStage
+          backdrop={<div className="faq-gradient" aria-hidden="true" />}
           first={<FaqSection />}
           second={(shown) => (
             <section
@@ -236,7 +431,7 @@ export default function WorksSection() {
                   </span>
                   Don&apos;t just take
                   <br />
-                  my word for it<span className="text-brand-red-dark">.</span>
+                  my word for it<span aria-hidden="true" className="dot-square text-brand-red-dark" />
                 </h2>
                 <p style={{ marginTop: u(32), fontSize: u(30), lineHeight: 1.03, letterSpacing: '-0.045em' }}>
                   These are people who were once looking for the same things you are.
