@@ -1793,7 +1793,9 @@
   color: #3b3d3e;
   font-family: var(--font-sans);
   text-align: left;
-  translate: -50% -50%;
+  /* Centre on its anchor point. (Margins, not `translate: -50% -50%`: the
+     production CSS minifier drops that declaration.) */
+  margin: -197px 0 0 -175px;
   transform: perspective(1200px) rotateY(-90deg);
   visibility: hidden;
 }
