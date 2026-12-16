@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { CASES, caseAt } from './caseStudies'
 
 /*
@@ -10,11 +10,20 @@ import { CASES, caseAt } from './caseStudies'
 // Every size below is a share of the card's width (cqw), measured off the Canva
 // mockup (a 16:9 card); the `max()`s keep text readable on small screens.
 const ARROW =
-  'absolute top-1/2 z-10 grid size-[clamp(44px,4vw,64px)] -translate-y-1/2 cursor-pointer place-items-center rounded-full text-[#171717] transition-colors hover:bg-white/20 focus-visible:bg-white/20 focus-visible:outline-2 focus-visible:outline-white max-[640px]:fixed max-[640px]:translate-y-0 max-[640px]:bg-white/85 max-[640px]:hover:bg-white'
+  'absolute top-1/2 z-10 grid size-[clamp(44px,4vw,64px)] -translate-y-1/2 cursor-pointer place-items-center rounded-full text-[#171717] transition-[background-color,transform] duration-150 hover:bg-white/20 active:scale-90 focus-visible:bg-white/20 focus-visible:outline-2 focus-visible:outline-white max-[640px]:fixed max-[640px]:translate-y-0 max-[640px]:bg-white/85 max-[640px]:hover:bg-white'
 
 export default function CaseStudyModal({ dialogRef, position, onMove: move }) {
   const index = caseAt(position)
   const [open, setOpen] = useState(false)
+  const [prevPosition, setPrevPosition] = useState(position)
+  const [dir, setDir] = useState(0)
+  if (!open) {
+    if (prevPosition !== position) setPrevPosition(position)
+    if (dir !== 0) setDir(0)
+  } else if (position !== prevPosition) {
+    setDir(position > prevPosition ? 1 : -1)
+    setPrevPosition(position)
+  }
   const study = CASES[index]
   const [dark, main, accent] = study.colors
 
@@ -39,7 +48,7 @@ export default function CaseStudyModal({ dialogRef, position, onMove: move }) {
     >
       {/* A click outside the card closes it */}
       <div
-        className="flex min-h-full items-center justify-center px-[clamp(52px,8vw,136px)] py-6 max-[640px]:px-3 max-[640px]:pt-12 max-[640px]:pb-20"
+        className="relative flex min-h-full items-center justify-center px-[clamp(52px,8vw,136px)] pt-6 pb-20 max-[640px]:px-3 max-[640px]:pt-12 max-[640px]:pb-20"
         onClick={(e) => e.target === e.currentTarget && dialogRef.current.close()}
       >
         {/* Width also follows the screen's height, so it fits without scrolling */}
@@ -51,9 +60,14 @@ export default function CaseStudyModal({ dialogRef, position, onMove: move }) {
             <Arrowhead />
           </button>
 
-          <div className="overflow-hidden rounded-[clamp(14px,1.6vw,26px)] bg-white text-[#222] shadow-2xl [container-type:inline-size]">
+          <div
+            key={position}
+            data-dir={dir || undefined}
+            style={dir ? { '--dir': dir } : undefined}
+            className="case-panel overflow-hidden rounded-[clamp(14px,1.6vw,26px)] bg-white text-[#222] shadow-2xl [container-type:inline-size]"
+          >
             <div className="grid min-h-[56.25cqw] grid-cols-[55fr_45fr] @max-[640px]:min-h-0 @max-[640px]:grid-cols-1">
-              <div key={index} className="case-body flex flex-col justify-center px-[5.6cqw] py-[4cqw] @max-[640px]:px-5 @max-[640px]:py-6">
+              <div className="case-body flex flex-col justify-center px-[5.6cqw] py-[4cqw] @max-[640px]:px-5 @max-[640px]:py-6">
                 <p className="text-[length:max(10px,1.12cqw)] font-extrabold tracking-[-0.02em] uppercase" style={{ color: dark }}>
                   {String(index + 1).padStart(2, '0')} &middot; {study.client} &middot; {study.project}
                 </p>
@@ -141,35 +155,30 @@ export default function CaseStudyModal({ dialogRef, position, onMove: move }) {
                 className="flex items-stretch justify-center p-[3.4cqw] @max-[640px]:order-first @max-[640px]:p-5"
                 style={{ backgroundImage: `linear-gradient(135deg, ${dark} 0%, ${main} 23%, ${accent} 56%, color-mix(in srgb, ${accent} 75%, white) 76%, #f8f8f8 100%)` }}
               >
-                {open && <Recording key={index} study={study} />}
+                {open && <Recording study={study} />}
               </div>
             </div>
           </div>
         </div>
+        <p className="pointer-events-none absolute inset-x-0 bottom-[clamp(24px,3.125vw,60px)] text-center text-[length:clamp(12px,0.9vw,17px)] tracking-[0.2em] text-white/85 max-[640px]:hidden">
+          click anywhere to go back &gt;
+        </p>
       </div>
     </dialog>
   )
 }
 
-// The page recording: plays by itself (a still of the top of the page until it
-// starts). A click pauses it, and only then is a play button shown.
+// The page recording: plays continuously by itself (a still of the top of the
+// page until it starts).
 function Recording({ study }) {
-  const videoRef = useRef(null)
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-  const [paused, setPaused] = useState(reducedMotion)
-  const toggle = () => {
-    const video = videoRef.current
-    if (video.paused) video.play().catch(() => {})
-    else video.pause()
-  }
 
   return (
     // Fills the panel, so the gap is the same on all four sides (the video is
     // cropped to fit); on a narrow screen it keeps the recording's own shape.
     <div className="case-media relative w-full overflow-hidden rounded-[1.1cqw] shadow-[0_1cqw_2.5cqw_#00000055] @max-[640px]:aspect-[720/1000] @max-[640px]:max-w-[340px] @max-[640px]:self-center">
       <video
-        ref={videoRef}
-        className="block h-full w-full object-cover object-top"
+        className="pointer-events-none block h-full w-full object-cover object-top"
         src={study.video}
         poster={study.still ?? study.poster}
         preload="auto"
@@ -178,24 +187,9 @@ function Recording({ study }) {
         loop
         playsInline
         disablePictureInPicture
-        onPlay={() => setPaused(false)}
-        onPause={() => setPaused(true)}
+        tabIndex={-1}
+        aria-hidden="true"
       />
-      <button
-        type="button"
-        className="group absolute inset-0 grid cursor-pointer place-items-center focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-white"
-        onClick={toggle}
-        aria-label={`${paused ? 'Play' : 'Pause'} the ${study.project} page recording`}
-      >
-        <span
-          aria-hidden="true"
-          className={`grid size-[max(46px,5cqw)] place-items-center rounded-full bg-[#0a1c24cc] text-white transition-opacity ${paused ? '' : 'opacity-0'}`}
-        >
-          <svg viewBox="0 0 24 24" fill="currentColor" className="size-1/2">
-            <path d="M8 5v14l11-7z" />
-          </svg>
-        </span>
-      </button>
     </div>
   )
 }

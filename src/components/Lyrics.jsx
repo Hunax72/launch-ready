@@ -1,4 +1,4 @@
-﻿import { useEffect, useState, useSyncExternalStore } from 'react'
+import { useEffect, useState, useSyncExternalStore } from 'react'
 import { getPosition, getSnapshot, subscribe } from '../audio/heroMusic'
 import { LYRICS } from '../audio/lyrics'
 
@@ -29,12 +29,6 @@ function useHeroVisible() {
   return visible
 }
 
-function lyricText(text) {
-  return text.split(/(\*\*.*?\*\*)/g).map((part, index) =>
-    part.startsWith('**') ? <strong key={index}>{part.slice(2, -2)}</strong> : part,
-  )
-}
-
 export default function Lyrics() {
   const { playing } = useSyncExternalStore(subscribe, getSnapshot)
   const onLanding = useHeroVisible()
@@ -57,7 +51,7 @@ export default function Lyrics() {
   return (
     <div className="lyrics-window pointer-events-none fixed bottom-[14vh] left-10 z-50 max-sm:left-4">
       <span className="sr-only" aria-live="polite" aria-atomic="true">
-        {LYRICS[index].text.replaceAll('**', '')}
+        {LYRICS[index].text}
       </span>
       <div className="lyrics-stack" aria-hidden="true">
         {LYRICS.map((line, i) => (
@@ -70,7 +64,7 @@ export default function Lyrics() {
               opacity: Math.abs(i - index) > 2 ? 0 : i === index ? 1 : 0.45,
             }}
           >
-            <span>{lyricText(line.text)}</span>
+            <span>{line.text}</span>
           </p>
         ))}
       </div>

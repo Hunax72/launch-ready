@@ -6,6 +6,9 @@ import yoga from '../assets/cards section 3.5/pic1.webp'
 import biggestWhy from '../assets/cards section 3.5/pic2.webp'
 import pets from '../assets/cards section 3.5/pic3.webp'
 import travel from '../assets/cards section 3.5/pic4.webp'
+import yogaBack from '../assets/cards section 3.5/back-yoga.webp'
+import cityBack from '../assets/cards section 3.5/back-city-of-love.webp'
+import petsBack from '../assets/cards section 3.5/back-lexy.webp'
 import useInView from '../hooks/useInView'
 import { m } from './units'
 
@@ -30,7 +33,8 @@ const PERSONAL_CARDS = [
     title: 'Yoga',
     detailTitle: 'Yoga Is My Happy Place',
     description: 'A little movement, a little me-time.',
-    story: MOTHERHOOD_STORY,
+    story: "I absolutely love yoga! It's one of my favorite ways to slow down, move my body, clear my mind, and reconnect with myself. Between work, motherhood, and everything in between, yoga is my little reminder to pause, breathe, and find my balance.",
+    back: yogaBack,
     icon: 'M12 2a2.6 2.6 0 1 0 0 5.2A2.6 2.6 0 0 0 12 2ZM9 9h6l2.5 5 3 2-1.5 2-4-2.5-1.5-3v4l3.5 2a1.5 1.5 0 0 1-.7 2.8h-3.4l2-1.5h-5.8l2 1.5H7.7a1.5 1.5 0 0 1-.7-2.8l3.5-2v-4l-1.5 3-4 2.5-1.5-2 3-2L9 9Z',
     rotate: -3,
   },
@@ -48,6 +52,7 @@ const PERSONAL_CARDS = [
     description: 'A local with a love for good food.',
     story:
       "I'm from Iloilo City, the City of Love! But did you know it's also recognized as a UNESCO Creative City of Gastronomy? From La Paz Batchoy to Pancit Molo, this city has a food culture worth celebrating. If you're a foodie or planning to visit, I already have a few local favorites to share!",
+    back: cityBack,
     icon: 'M22 4.5c-.6-.9-2-.9-3-.5l-3.6 1.7-7.1-3.1-2.1 1 5.3 4-5.2 2.5-3.7-1.3L1 9.6l4 4.2 1.2.3 7-2.7-.8 7.8 2.2-1 2.9-8.5 3.3-1.8c1.5-.8 1.8-2.4 1.2-3.4Z',
     rotate: 3,
   },
@@ -57,6 +62,7 @@ const PERSONAL_CARDS = [
     description: 'My furry little sidekicks.',
     story:
       "Meet Lexy, my half-Persian, half-British Shorthair kitty, and Katana, my adorable Shih Tzu! They're my little bundles of joy, professional attention-seekers, and sometimes the biggest distractions during work hours. Fellow fur parents, you get it!",
+    back: petsBack,
     icon: 'M12 11c-2.9 0-3 2.7-5.1 4.3-2.6 2-.8 5.2 1.6 5.2 1.4 0 2.1-.8 3.5-.8s2.1.8 3.5.8c2.4 0 4.2-3.2 1.6-5.2C15 13.7 14.9 11 12 11ZM3 7c1.2-.6 2.7.3 3.4 1.8.8 1.6.5 3.2-.7 3.8s-2.7-.2-3.5-1.8C1.5 9.2 1.8 7.6 3 7Zm5.7-4c1.3-.2 2.5 1.1 2.8 2.9.3 1.8-.4 3.4-1.7 3.6C8.5 9.7 7.2 8.4 7 6.6 6.7 4.8 7.4 3.2 8.7 3Zm6.6 0c1.3.2 2 1.8 1.7 3.6-.2 1.8-1.5 3.1-2.8 2.9-1.3-.2-2-1.8-1.7-3.6.3-1.8 1.5-3.1 2.8-2.9ZM21 7c1.2.6 1.5 2.2.8 3.8-.8 1.6-2.3 2.4-3.5 1.8s-1.5-2.2-.7-3.8C18.3 7.3 19.8 6.4 21 7Z',
     rotate: -2.5,
   },
@@ -245,6 +251,26 @@ function KnowScene() {
           style={{ padding: m(24) }}
           onClick={() => setOpen(null)}
         >
+          {card.back ? (
+            // A finished design: the picture, with the close button under it
+            <div className="w-full" style={{ maxWidth: m(360) }} onClick={(e) => e.stopPropagation()}>
+              <img
+                src={card.back}
+                alt={`${card.detailTitle ?? card.title}: ${card.story}`}
+                className="block w-full"
+                style={{ filter: 'drop-shadow(0 4px 10px #30101840)' }}
+              />
+              <button
+                ref={closeRef}
+                type="button"
+                onClick={() => setOpen(null)}
+                className="block w-full cursor-pointer font-bold text-white"
+                style={{ marginTop: m(14), height: m(37), borderRadius: m(11), backgroundColor: '#b3182f', fontSize: m(12) }}
+              >
+                Close
+              </button>
+            </div>
+          ) : (
           <article className="m-story w-full" style={{ maxWidth: m(340), padding: `${m(26)} ${m(26)} ${m(22)}`, borderRadius: m(20) }} onClick={(e) => e.stopPropagation()}>
             <header className="flex items-center" style={{ gap: m(14) }}>
               <span className="m-story-icon grid shrink-0 place-items-center rounded-full" style={{ width: m(44), height: m(37) }} aria-hidden="true">
@@ -266,6 +292,7 @@ function KnowScene() {
               Close
             </button>
           </article>
+          )}
         </div>
       )}
     </section>

@@ -1,3 +1,4 @@
+import proofRow from '../assets/testimonials-proof.webp'
 import portrait from '../assets/picsection 2.webp'
 import useInView from '../hooks/useInView'
 import { m } from './units'
@@ -70,27 +71,7 @@ export default function MobileProof() {
             boxShadow: `0 ${m(14)} ${m(36)} ${m(2)} rgb(0 0 0 / 16%)`,
           }}
         >
-          <div className="flex items-center">
-            {['#c9b49a', '#4b5563', '#8a6a52'].map((tone, i) => (
-              <span
-                key={tone}
-                className="block rounded-full"
-                style={{
-                  width: m(30),
-                  height: m(30),
-                  marginLeft: i ? m(-8) : 0,
-                  background: `radial-gradient(circle at 50% 35%, #f3ddca 0 28%, ${tone} 29%)`,
-                  boxShadow: `0 0 0 ${m(2)} #fff`,
-                }}
-              />
-            ))}
-            <span
-              className="flex items-center justify-center font-bold"
-              style={{ marginLeft: m(8), width: m(38), height: m(26), borderRadius: m(6), fontSize: m(10.5), letterSpacing: '-0.03em', color: RED, backgroundColor: '#f1c6ce' }}
-            >
-              100+
-            </span>
-          </div>
+          <img src={proofRow} alt="100+ creators helped" className="block" style={{ height: m(37.2), marginLeft: m(-1.5) }} />
           <p style={{ marginTop: m(14), fontSize: m(13), lineHeight: 1.3, letterSpacing: '-0.025em' }}>
             Now you just need to plug into the exact landing page system I&rsquo;ve used to help 100+ creators sell their offers, consistently and confidently.
           </p>

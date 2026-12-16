@@ -7,8 +7,14 @@ import yoga from '../assets/cards section 3.5/pic1.webp'
 import biggestWhy from '../assets/cards section 3.5/pic2.webp'
 import pets from '../assets/cards section 3.5/pic3.webp'
 import travel from '../assets/cards section 3.5/pic4.webp'
+import yogaBack from '../assets/cards section 3.5/back-yoga.webp'
+import cityBack from '../assets/cards section 3.5/back-city-of-love.webp'
+import petsBack from '../assets/cards section 3.5/back-lexy.webp'
 import phoneVideo from '../assets/cards section 3.5/Intro4.webm'
-import portraitCard from '../assets/picsection4.webp'
+// The card photo with the white card baked in under her (from picsection4.webp),
+// so the card's edges come from this one picture: a separate white panel under
+// it showed as a light hairline round the bottom edge at some zoom levels.
+import portraitCard from '../assets/picsection4-card.webp'
 import { PANEL } from './panel'
 import RedString from './RedString'
 import { SPLIT, STRING, STRING_BOTTOM, STRING_TOP, stringTip } from './fateString'
@@ -31,15 +37,18 @@ import { SPLIT, STRING, STRING_BOTTOM, STRING_TOP, stringTip } from './fateStrin
 const u = (n) => `calc(${n} * var(--u))`
 
 const HEIGHT = 1500 // the "Let's be honest..." layout
+// The intro ("Funnels Creatives") stays pinned this long (Canva px) before it
+// starts to change, so a scroll doesn't run straight on past it.
+const INTRO_HOLD = 600
 const FLIP = 1050 // scroll distance (Canva px) of the intro → "Know me Personally..." change
 // …then the "Know me Personally..." layout stays pinned this long (Canva px)
 // before the shrink starts, so there's time to take it in.
-const KNOW_HOLD = 0
+const KNOW_HOLD = 700
 const SHRINK = 1000 // scroll distance (Canva px) over which the portrait shrinks
 // …then the finished layout stays pinned a little longer, so the heading has
 // time to blur in even when you scroll fast.
 const HOLD = 320
-const PIN = FLIP + KNOW_HOLD + SHRINK + HOLD
+const PIN = INTRO_HOLD + FLIP + KNOW_HOLD + SHRINK + HOLD
 
 // White panel: full-width panel of the big-portrait section → photo card.
 const PANEL_FROM = { left: PANEL.left, top: -40, right: 1920 - PANEL.right, bottom: 1052, rTop: 0, rBottom: PANEL.radius }
@@ -78,6 +87,9 @@ const ZOOM_CARD_HEIGHT = 0.68
 // card has the same size; `face` below is its top-left corner).
 const FACE = { w: 842, h: 948 }
 const ZOOM_MAX = 4
+// A card whose back is a finished design (`back`: the picture and its width ÷
+// height) turns over to that picture, this much taller than the card's face.
+const BACK_SIZE = 1.12
 const PORTRAIT_DEPTH = 0.82
 
 // The two cards are drawn flat (w × h) and then pinned to four corners
@@ -204,7 +216,8 @@ const PERSONAL_CARDS = [
   {
     image: yoga, face: [54, 113], title: 'Yoga', detailTitle: 'Yoga Is My Happy Place',
     description: 'A little movement, a little me-time.',
-    story: MOTHERHOOD_STORY,
+    story: "I absolutely love yoga! It's one of my favorite ways to slow down, move my body, clear my mind, and reconnect with myself. Between work, motherhood, and everything in between, yoga is my little reminder to pause, breathe, and find my balance.",
+    back: { src: yogaBack, ratio: 1400 / 1322 },
     icon: 'M12 2a2.6 2.6 0 1 0 0 5.2A2.6 2.6 0 0 0 12 2ZM9 9h6l2.5 5 3 2-1.5 2-4-2.5-1.5-3v4l3.5 2a1.5 1.5 0 0 1-.7 2.8h-3.4l2-1.5h-5.8l2 1.5H7.7a1.5 1.5 0 0 1-.7-2.8l3.5-2v-4l-1.5 3-4 2.5-1.5-2 3-2L9 9Z',
     x: 460, y: 797, width: 178, slide: -55, lean: 15, turn: 11, spin: -11, depth: 450,
   },
@@ -219,6 +232,7 @@ const PERSONAL_CARDS = [
     image: travel, face: [398, 231], title: 'City of Love',
     description: 'A local with a love for good food.',
     story: "I'm from Iloilo City, the City of Love! But did you know it's also recognized as a UNESCO Creative City of Gastronomy? From La Paz Batchoy to Pancit Molo, this city has a food culture worth celebrating. If you're a foodie or planning to visit, I already have a few local favorites to share!",
+    back: { src: cityBack, ratio: 1400 / 1311 },
     icon: 'M22 4.5c-.6-.9-2-.9-3-.5l-3.6 1.7-7.1-3.1-2.1 1 5.3 4-5.2 2.5-3.7-1.3L1 9.6l4 4.2 1.2.3 7-2.7-.8 7.8 2.2-1 2.9-8.5 3.3-1.8c1.5-.8 1.8-2.4 1.2-3.4Z',
     x: 1196, y: 430, width: 254, slide: 55, lean: 12, turn: -14, spin: -5, depth: 940, front: true,
   },
@@ -226,6 +240,7 @@ const PERSONAL_CARDS = [
     image: pets, face: [0, 210], title: 'Lexy & Katana',
     description: 'My furry little sidekicks.',
     story: "Meet Lexy, my half-Persian, half-British Shorthair kitty, and Katana, my adorable Shih Tzu! They're my little bundles of joy, professional attention-seekers, and sometimes the biggest distractions during work hours. Fellow fur parents, you get it!",
+    back: { src: petsBack, ratio: 1400 / 1303 },
     icon: 'M12 11c-2.9 0-3 2.7-5.1 4.3-2.6 2-.8 5.2 1.6 5.2 1.4 0 2.1-.8 3.5-.8s2.1.8 3.5.8c2.4 0 4.2-3.2 1.6-5.2C15 13.7 14.9 11 12 11ZM3 7c1.2-.6 2.7.3 3.4 1.8.8 1.6.5 3.2-.7 3.8s-2.7-.2-3.5-1.8C1.5 9.2 1.8 7.6 3 7Zm5.7-4c1.3-.2 2.5 1.1 2.8 2.9.3 1.8-.4 3.4-1.7 3.6C8.5 9.7 7.2 8.4 7 6.6 6.7 4.8 7.4 3.2 8.7 3Zm6.6 0c1.3.2 2 1.8 1.7 3.6-.2 1.8-1.5 3.1-2.8 2.9-1.3-.2-2-1.8-1.7-3.6.3-1.8 1.5-3.1 2.8-2.9ZM21 7c1.2.6 1.5 2.2.8 3.8-.8 1.6-2.3 2.4-3.5 1.8s-1.5-2.2-.7-3.8C18.3 7.3 19.8 6.4 21 7Z',
     x: 1380, y: 780, width: 172, slide: 65, lean: 6, turn: 17, spin: 12, depth: 450,
   },
@@ -242,10 +257,15 @@ const COPY = [
   // First quote: hidden until then, then the original fade-up blur-in (it
   // sits over the photo, where a blurred preview looks odd).
   { withSwap: true, delay: 300, rise: true }, // first quote
-  { hideUntilSwap: true }, // second quote (its spot is over the big portrait)
-  {}, // closing quote
-  { delay: 250 }, // sign-off
+  // The rest stay hidden (not even a blurred preview) until the first quote is
+  // in, so nothing below it shows before it does.
+  { afterFirst: true }, // second quote
+  { afterFirst: true }, // closing quote
+  { afterFirst: true, delay: 250 }, // sign-off
 ]
+// How long the first quote takes to come in (its delay + fade, ms). The copy
+// after it stays hidden until then, so it is all read in order.
+const FIRST_QUOTE_IN = 850
 // Copy below the photo sharpens once its middle is above this point of the
 // screen (0 = top, 1 = bottom).
 const ENTER_AT = 0.8
@@ -434,7 +454,7 @@ export default function HonestSection() {
     // Where the white face sits in the card, as fractions of the card.
     const flipper = button.firstElementChild
     const picture = flipper.firstElementChild
-    const { face: [faceX, faceY], front } = PERSONAL_CARDS.find((c) => c.title === zoomed)
+    const { face: [faceX, faceY], front, back } = PERSONAL_CARDS.find((c) => c.title === zoomed)
     const home = front ? knowFrontRef.current : knowBackRef.current
     const width = FACE.w / picture.naturalWidth
     const height = FACE.h / picture.naturalHeight
@@ -470,7 +490,11 @@ export default function HonestSection() {
     Object.assign(story.style, {
       left: `${button.offsetLeft + button.offsetWidth * centreX}px`,
       top: `${button.offsetTop + button.offsetHeight * centreY}px`,
-      scale: String((button.offsetWidth * width) / story.offsetWidth),
+      scale: String(
+        back
+          ? (button.offsetHeight * height * BACK_SIZE) / story.offsetHeight
+          : (button.offsetWidth * width) / story.offsetWidth,
+      ),
     })
     story.dataset.shown = ''
     Object.assign(section.style, {
@@ -521,6 +545,9 @@ export default function HonestSection() {
     if (!container) return
 
     let frame = 0
+    // When the first quote started coming in (null while it is not showing).
+    let firstQuoteAt = null
+    let quoteTimer = 0
     let phoneInView = false
     // Set/clear a data attribute only when it changes.
     const toggle = (el, key, on) => {
@@ -538,11 +565,11 @@ export default function HonestSection() {
       frame = 0
       const rect = container.getBoundingClientRect()
       const unit = rect.width / 1920 // px per Canva px
-      const pinPx = PIN * unit
 
       // Scroll progress, in Canva px since the section reached the top:
       // first the intro stretch (q: 0 → 1), then the shrink (p: 0 → 1).
-      const scrolled = -rect.top / unit
+      // (less the intro's hold, so everything below counts from its end)
+      const scrolled = -rect.top / unit - INTRO_HOLD
       const q = clamp01(scrolled / FLIP)
       // Once it's time for the card photo, snap straight to the finished card:
       // resting just short of it left a white gap beside the chair.
@@ -582,6 +609,8 @@ export default function HonestSection() {
       Object.assign(panelRef.current.style, {
         top: u(T - CLIP_TOP),
         borderRadius: `${u(rTop)} ${u(rTop)} 0 0`,
+        // Once the card photo is in, it carries the white card itself.
+        visibility: p >= SWAP_AT ? 'hidden' : '',
         backgroundColor: `color-mix(in srgb, var(--intro-panel-bg), white ${e * 100}%)`,
       })
 
@@ -688,7 +717,6 @@ export default function HonestSection() {
       // Photo hand-over: an instant cut (see .photo-in / .photo-out).
       const swapped = p >= SWAP_AT
       toggle(sectionRef.current, 'swapped', swapped)
-
       // Copy
       const vh = window.innerHeight
       // How much further the page can scroll (copy at the very end of the
@@ -708,14 +736,32 @@ export default function HonestSection() {
         // Only sharp while it's all on screen: blurred while the screen edge
         // cuts it off, at the bottom or the top.
         const whole = box.top >= 0 && box.bottom <= vh
-        toggle(el, 'shown', reached && whole)
+        if (cfg.rise) {
+          // Scrolled off the top counts as in; waiting below (or cut off by
+          // the bottom of a short screen) does not.
+          if (!reached || (!whole && box.top >= 0)) {
+            firstQuoteAt = null
+            clearTimeout(quoteTimer)
+          } else if (!whole) {
+            firstQuoteAt = -Infinity
+          } else if (firstQuoteAt === null) {
+            firstQuoteAt = performance.now()
+            // Look again once it is in, in case nothing scrolls until then.
+            quoteTimer = setTimeout(onScroll, FIRST_QUOTE_IN + 20)
+          }
+        }
+        const firstQuoteIn = firstQuoteAt !== null && performance.now() - firstQuoteAt >= FIRST_QUOTE_IN
+        toggle(el, 'shown', reached && whole && (!cfg.afterFirst || firstQuoteIn))
         toggle(el, 'near', !cfg.rise && !cfg.withSwap)
-        toggle(el, 'late', Boolean(cfg.hideUntilSwap) && !swapped)
+        toggle(el, 'late', Boolean(cfg.afterFirst) && !firstQuoteIn)
       })
 
       // String: measured as if the section weren't pinned, so it only grows
       // as the page actually moves on.
-      stringRef.current?.reveal(stringTip(rect.top + pinPx, unit))
+      // Measured from the bottom of the scroll stretch (where the section ends
+      // up once unpinned), the same point the next section measures its part
+      // of the string from, so the two halves always meet.
+      stringRef.current?.reveal(stringTip(rect.bottom - HEIGHT * unit, unit))
     }
     const onScroll = () => {
       if (!frame) frame = requestAnimationFrame(update)
@@ -727,6 +773,7 @@ export default function HonestSection() {
     window.addEventListener('resize', onScroll)
     return () => {
       cancelAnimationFrame(frame)
+      clearTimeout(quoteTimer)
       window.removeEventListener('scroll', onScroll, { capture: true })
       window.removeEventListener('resize', onScroll)
     }
@@ -774,6 +821,16 @@ export default function HonestSection() {
           </span>
         </button>
         {/* The card's back: it flips to this once the page has zoomed in */}
+        {card.back ? (
+          <div
+            className="know-story know-story-image"
+            data-story={card.title}
+            style={{ width: 394 * card.back.ratio, height: 394, margin: `-197px 0 0 ${-197 * card.back.ratio}px` }}
+          >
+            <img src={card.back.src} alt={`${card.detailTitle ?? card.title}: ${card.story}`} draggable="false" />
+            <p className="know-story-back">click anywhere to go back &gt;</p>
+          </div>
+        ) : (
         <div className="know-story" data-story={card.title}>
           <header>
             <span className="know-story-icon" aria-hidden="true">
@@ -785,7 +842,9 @@ export default function HonestSection() {
             </div>
           </header>
           <p className="know-story-text">{card.story}</p>
+          <p className="know-story-back">click anywhere to go back &gt;</p>
         </div>
+        )}
       </div>
     ))
   )
@@ -971,6 +1030,8 @@ export default function HonestSection() {
               style={{ left: u(KNOW_ME.left), top: u(KNOW_ME.top), width: u(KNOW_ME.width), transformOrigin: `${u(BIG_ANCHOR.x - BIG.left - KNOW_ME.left)} ${u(BIG_ANCHOR.y - BIG.top - KNOW_ME.top)}` }}
             />
           </div>
+
+          <div aria-hidden="true" className="know-blur-tint pointer-events-none absolute inset-0" />
 
           {/* The cards in front of her */}
           <div

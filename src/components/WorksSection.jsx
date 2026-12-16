@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import FaqSection from './FaqSection'
+import RibbonGradient from './RibbonGradient'
 import CaseStudyModal from './CaseStudyModal'
 import { CASES, caseAt } from './caseStudies'
 import LaunchPlanSection from './LaunchPlanSection'
@@ -7,6 +8,7 @@ import { PLATE_PIN } from './plate'
 import Testimonials from './Testimonials'
 import SwapStage from './SwapStage'
 import useInView from '../hooks/useInView'
+import proofRow from '../assets/testimonials-proof.webp'
 
 const u = (n) => `calc(${n} * var(--u))`
 // How far this section reaches up over the one before it (its slanted edge).
@@ -81,7 +83,8 @@ function WorkCard({ study, offset, dragOffset, isDragging, slideDuration, playin
         // The thin coloured frame round the preview, fading to white below it
         background: `linear-gradient(180deg, #fff0 50%, #fff 80%), linear-gradient(115deg, ${study.cardFrame.join(', ')})`,
         transform: `translateX(calc(${side} * ${side < 0 ? pull[0] : pull[1]} * ${x} + ${dragOffset}px)) perspective(850px) rotateY(${-side * turn}deg) scale(${scale})`,
-        transitionDuration: isDragging ? undefined : `${slideDuration}ms, ${slideDuration}ms, ${slideDuration}ms, 220ms`,
+        transitionDuration: isDragging ? undefined : `${slideDuration}ms, ${slideDuration}ms, ${slideDuration}ms, 380ms`,
+        transitionTimingFunction: isDragging ? undefined : 'cubic-bezier(0.06, 0.8, 0.12, 1), cubic-bezier(0.06, 0.8, 0.12, 1), cubic-bezier(0.06, 0.8, 0.12, 1), cubic-bezier(0.33, 1, 0.68, 1)',
       }}
       aria-hidden={distance > 1 || undefined}
     >
@@ -321,7 +324,7 @@ export default function WorksSection() {
           // Nothing above the slant, so the list behind stays clickable
           clipPath: `polygon(0 0, 100% ${EDGE}, 100% 100%, 0 100%)`,
         }}
-        className="works-tu sticky isolate min-h-[calc(100svh+12.6cqw)] pt-[clamp(110px,calc(12.6cqw+5*var(--k)),340px)] pb-[clamp(24px,calc(2.4*var(--k)),46px)] [--k:min(0.82cqw,1.65svh)] text-center text-[#222]"
+        className="works-tu sticky isolate min-h-[calc(100svh+12.6cqw)] pt-[clamp(110px,calc(12.6cqw+5*var(--k)),340px)] pb-[clamp(24px,calc(2.4*var(--k)),46px)] [--k:min(0.82cqw,1.65svh)] text-center text-[#222222]"
         aria-labelledby="work-heading"
       >
         <div
@@ -329,18 +332,25 @@ export default function WorksSection() {
           className="works-mesh pointer-events-none absolute inset-x-0 top-0 -bottom-px -z-2 [clip-path:polygon(0_3.9cqw,100%_11.4cqw,100%_100%,0_100%)]"
         >
           {/* The testimonials' drifting gradient mesh and fading grid */}
-          <div className="works-blobs" />
+          <RibbonGradient className="works-blobs" />
           <div className="works-grid" />
         </div>
         <div className="works-marquee pointer-events-none absolute inset-x-0 top-0 -z-1 h-[3.9cqw] origin-top-left skew-y-[4.29deg] bg-[#080808] shadow-[0_0.45cqw_0.7cqw_#00000052]">
           {/* Four copies in a row, with no space between them, so the text runs on
               unbroken; the track slides by half (two copies) and starts over. */}
-          <div className="works-marquee-track">
-            {[0, 1, 2, 3].map((copy) => (
-              <span key={copy} aria-hidden={copy > 0 || undefined}>
-                {MARQUEE_TEXT}<span className="mx-[0.3em]" aria-hidden="true">•</span>
-              </span>
-            ))}
+          {/* The text (not the strip) leans in perspective, like printed tape:
+              smaller and farther at the left, nearer and bigger at the right. */}
+          <div
+            className="works-marquee-tilt"
+            style={{ left: '-76cqw', width: '176cqw', transformOrigin: '126cqw 50%', transform: 'perspective(55cqw) rotateY(-14deg) rotateX(35deg) scale(1.15)' }}
+          >
+            <div className="works-marquee-track">
+              {[0, 1, 2, 3].map((copy) => (
+                <span key={copy} aria-hidden={copy > 0 || undefined}>
+                  {MARQUEE_TEXT}<span className="mx-[0.3em]" aria-hidden="true">•</span>
+                </span>
+              ))}
+            </div>
           </div>
         </div>
         <header className="px-5 motion-reduce:!opacity-100 motion-reduce:!transform-none motion-reduce:!transition-none" style={enter(0)}>
@@ -391,7 +401,7 @@ export default function WorksSection() {
           })}
         </div>
         <button
-          className={`cursor-pointer px-3 py-2 text-[length:clamp(12px,calc(0.9*var(--k)),17px)] tracking-[0.2em] hover:underline motion-reduce:!opacity-100 motion-reduce:!transform-none motion-reduce:!transition-none ${FOCUS_RING}`}
+          className={`cursor-pointer px-3 py-2 text-[length:clamp(12px,calc(0.9*var(--k)),17px)] tracking-[0.2em] text-[#222222] hover:no-underline motion-reduce:!opacity-100 motion-reduce:!transform-none motion-reduce:!transition-none ${FOCUS_RING}`}
           style={enter(2)}
           type="button"
           onClick={openPreview}
@@ -408,7 +418,7 @@ export default function WorksSection() {
       <div className="faq-testimonials">
         {/* On screens with room, the testimonials take the FAQ's place */}
         <SwapStage
-          backdrop={<div className="faq-gradient" aria-hidden="true" />}
+          backdrop={<RibbonGradient className="faq-gradient" />}
           first={<FaqSection />}
           second={(shown) => (
             <section
@@ -439,11 +449,7 @@ export default function WorksSection() {
                   Take a look at what they have to say.
                 </p>
                 <div className="testi-proof">
-                  {/* Decorative placeholders until the client photos are supplied. */}
-                  <span className="testi-avatar" aria-hidden="true" />
-                  <span className="testi-avatar" aria-hidden="true" />
-                  <span className="testi-avatar" aria-hidden="true" />
-                  <span className="testi-proof-count">100+<span className="sr-only"> creators helped</span></span>
+                  <img src={proofRow} alt="100+ creators helped" className="testi-proof-img" />
                 </div>
               </header>
               <Testimonials shown={shown} />

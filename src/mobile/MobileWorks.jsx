@@ -46,7 +46,7 @@ export default function MobileWorks() {
       <section
         ref={ref}
         aria-labelledby="work-heading"
-        className="mobile-root relative isolate overflow-hidden bg-[#222] text-center text-[#222]"
+        className="mobile-root relative isolate overflow-hidden bg-[#222] text-center text-[#222222]"
         style={{ '--grid-u': m(1), paddingTop: m(SLANT * 2 + 34), paddingBottom: m(40) }}
       >
         <div
@@ -64,17 +64,23 @@ export default function MobileWorks() {
           style={{
             height: m(SLANT),
             transform: `skewY(${(Math.atan(SLANT / 390) * 180) / Math.PI}deg)`,
-            fontSize: m(8.5),
+            fontSize: m(5.44),
             boxShadow: `0 ${m(3)} ${m(6)} #00000052`,
           }}
         >
-          <div className="works-marquee-track">
-            {[0, 1, 2, 3].map((copy) => (
-              <span key={copy}>
-                {MARQUEE_TEXT}
-                <span className="mx-[0.3em]">•</span>
-              </span>
-            ))}
+          {/* The text (not the strip) leans in perspective, like printed tape */}
+          <div
+            className="works-marquee-tilt"
+            style={{ left: m(-174), width: m(564), transformOrigin: `${m(369)} 50%`, transform: `perspective(${m(240)}) rotateY(-12deg) rotateX(35deg) scale(1.15)` }}
+          >
+            <div className="works-marquee-track">
+              {[0, 1, 2, 3].map((copy) => (
+                <span key={copy}>
+                  {MARQUEE_TEXT}
+                  <span className="mx-[0.3em]">•</span>
+                </span>
+              ))}
+            </div>
           </div>
         </div>
 

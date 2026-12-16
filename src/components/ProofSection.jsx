@@ -1,4 +1,5 @@
 import portrait from '../assets/picsection 2.webp'
+import proofRow from '../assets/testimonials-proof.webp'
 import useInView from '../hooks/useInView'
 import { PANEL } from './panel'
 
@@ -176,37 +177,8 @@ export default function ProofSection() {
             borderRadius: u(24),
           }}
         >
-          {/* Avatars + 100+ badge */}
-          <div className="flex items-center">
-            {['#c9b49a', '#4b5563', '#8a6a52'].map((tone, i) => (
-              <span
-                key={tone}
-                className="block rounded-full"
-                style={{
-                  width: u(39),
-                  height: u(39),
-                  marginLeft: i ? u(-10.25) : 0,
-                  background: `radial-gradient(circle at 50% 35%, #f3ddca 0 28%, ${tone} 29%)`,
-                  boxShadow: `0 0 0 ${u(2)} #fff`,
-                }}
-              />
-            ))}
-            <span
-              className="flex items-center justify-center font-bold"
-              style={{
-                marginLeft: u(10),
-                width: u(40),
-                height: u(32),
-                borderRadius: u(7),
-                fontSize: u(15),
-                letterSpacing: '-0.03em',
-                color: RED,
-                backgroundColor: '#f1c6ce',
-              }}
-            >
-              100+
-            </span>
-          </div>
+          {/* Avatars + 100+ badge (one picture; its circles are u(39) tall) */}
+          <img src={proofRow} alt="100+ creators helped" className="block" style={{ height: u(48.4), marginLeft: u(-2) }} />
 
           <p style={{ marginTop: u(24), fontSize: u(22.5), lineHeight: 1.26, letterSpacing: '-0.03em' }}>
             Now you just need to plug into the exact landing page<br />

@@ -210,7 +210,7 @@
   isolation: isolate;
   overflow: hidden;
   height: var(--contact-height);
-  background: var(--contact-mesh), var(--contact-base);
+  background: var(--contact-base);
   color: #222;
 }
 .contact-copy {
@@ -1622,7 +1622,7 @@
   margin-top: calc(3 * var(--u));
   margin-left: calc(28 * var(--u));
   transform: rotate(2.2deg);
-  color: #202020;
+  color: #222222;
   font-size: calc(29 * var(--u));
   font-weight: 700;
   line-height: 1;
@@ -1858,6 +1858,45 @@
   line-height: 21px;
 }
 
+/* A back that is a finished design: just the picture (its corners are
+   already rounded and transparent). */
+.know-story-image {
+  display: block;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  filter: drop-shadow(0 5px 9px #30101835);
+}
+.know-story-image img {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.know-story-back {
+  position: absolute;
+  top: calc(100% + 22px);
+  left: 0;
+  right: 0;
+  text-align: center;
+  color: #222222;
+  font-size: 9px;
+  letter-spacing: 0.2em;
+  pointer-events: none;
+}
+
+.know-blur-tint {
+  background: rgb(255 255 255 / 0.1);
+  opacity: 0;
+  transition: opacity 650ms ease;
+}
+
+#honest[data-zoomed] .know-blur-tint {
+  opacity: 1;
+}
+
 #honest .know-heading > *,
 #honest .know-card img,
 #honest .know-portrait {
@@ -1971,9 +2010,6 @@
   filter: blur(0);
   transform: translateY(calc(var(--line-offset) * var(--lyric-row) - 50%)) scale(1);
 }
-.lyric-line strong {
-  font-weight: 900;
-}
 @media (prefers-reduced-motion: reduce) {
   .lyric-line {
     transition: none;
@@ -2015,7 +2051,7 @@
 }
 .testimonials {
   --testi-avatar-size: clamp(34px, calc(80 * var(--u)), 88px);
-  --testi-proof-room: calc(var(--testi-avatar-size) + 34 * var(--u));
+  --testi-proof-room: calc(1.24 * var(--testi-avatar-size) + 34 * var(--u));
 }
 .testi-proof {
   display: flex;
@@ -2024,6 +2060,12 @@
   width: fit-content;
   margin: max(8px, calc(26 * var(--u))) auto 0;
   rotate: -3deg;
+}
+/* Avatars + 100+ badge as one picture: its circles are the avatar size. */
+.testi-proof-img {
+  display: block;
+  width: auto;
+  height: calc(1.24 * var(--testi-avatar-size));
 }
 .testi-avatar {
   width: var(--testi-avatar-size);
@@ -2122,13 +2164,9 @@
 .testi-fog i:nth-child(5) {
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
-  /* Reflect the contact gradient's top edge into the bottom of the fade. */
+  /* Fade cleanly into the contact section's base colour. */
   background-color: var(--contact-base);
-  background-image: var(--contact-mesh);
-  background-size: 100% var(--contact-height);
-  background-repeat: no-repeat;
-  transform: scaleY(-1);
-  mask-image: linear-gradient(to top, transparent 18%, #0006 45%, #000d 65%, #000 80%);
+  mask-image: linear-gradient(to bottom, transparent 18%, #0006 45%, #000d 65%, #000 80%);
 }
 @media (prefers-reduced-motion: reduce) {
   .testi-slot,
@@ -2151,6 +2189,7 @@
   font-size: max(42px, calc(92 * var(--tu)));
 }
 .works-sub {
+  color: #222222;
   font-size: max(16px, calc(30 * var(--tu)));
 }
 
@@ -2159,9 +2198,21 @@
   align-items: center;
   overflow: hidden;
   color: #e23849;
-  font: 800 max(9px, 1.7cqw)/1 var(--font-sans);
+  font: 800 max(5.76px, 1.088cqw)/1 var(--font-sans);
   text-align: left;
   white-space: nowrap;
+}
+/* Leans the strip's text in perspective. Clipped to the strip's width first:
+   the text row is several screens long, and its far end would otherwise pass
+   behind the viewpoint and the whole row would vanish. It reaches well past
+   the strip's left end, because that end recedes and draws in once turned. */
+.works-marquee-tilt {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
 }
 .works-marquee-track {
   display: flex;
@@ -2303,19 +2354,41 @@
 .works-blobs::after {
   content: '';
   position: absolute;
-  inset: -12%;
+  inset: -6%;
 }
 /* Free-form flowing ribbons, each built from stacked strokes of narrowing
    width so the colour is deepest along the middle and melts away to the
-   sides (no edge to pick out), in the page's pinks only, standing still. */
+   sides (no edge to pick out), in the page's pinks only. The left ribbons
+   (::before) and the right ones (::after) are separate layers: each drifts
+   on its own and is pulled toward the cursor on its own side (the --l/--r
+   values come from RibbonGradient.jsx). */
 .faq-gradient::before,
 .works-blobs::before {
-  inset: 0;
-  background: url("data:image/svg+xml,%3Csvg%20xmlns=%27http://www.w3.org/2000/svg%27%20viewBox=%270%200%201920%201100%27%20preserveAspectRatio=%27none%27%3E%3Cdefs%3E%3Cfilter%20id=%27b%27%20x=%27-30%25%27%20y=%27-30%25%27%20width=%27160%25%27%20height=%27160%25%27%3E%3CfeGaussianBlur%20stdDeviation=%2728%27/%3E%3C/filter%3E%3C/defs%3E%3Cg%20filter=%27url(%23b)%27%20fill=%27none%27%20stroke-linecap=%27round%27%20stroke-linejoin=%27round%27%3E%3Cpath%20stroke=%27%23c8869c%27%20stroke-opacity=%270.17%27%20stroke-width=%27255%27%20d=%27M1990%20-60C1730%20110%201520%2040%201470%20250C1420%20470%201730%20420%201690%20650C1650%20870%201360%20790%201350%201000C1344%201100%201480%201150%201620%201180%27/%3E%3Cpath%20stroke=%27%23c8869c%27%20stroke-opacity=%270.17%27%20stroke-width=%27184%27%20d=%27M1990%20-60C1730%20110%201520%2040%201470%20250C1420%20470%201730%20420%201690%20650C1650%20870%201360%20790%201350%201000C1344%201100%201480%201150%201620%201180%27/%3E%3Cpath%20stroke=%27%23c8869c%27%20stroke-opacity=%270.17%27%20stroke-width=%27117%27%20d=%27M1990%20-60C1730%20110%201520%2040%201470%20250C1420%20470%201730%20420%201690%20650C1650%20870%201360%20790%201350%201000C1344%201100%201480%201150%201620%201180%27/%3E%3Cpath%20stroke=%27%23c8869c%27%20stroke-opacity=%270.17%27%20stroke-width=%2761%27%20d=%27M1990%20-60C1730%20110%201520%2040%201470%20250C1420%20470%201730%20420%201690%20650C1650%20870%201360%20790%201350%201000C1344%201100%201480%201150%201620%201180%27/%3E%3Cpath%20stroke=%27%23cc98a6%27%20stroke-opacity=%270.16%27%20stroke-width=%27230%27%20d=%27M-50%20130C190%2040%20440%20190%20370%20380C300%20570%2030%20510%2080%20720C130%20920%20390%20840%20430%201060%27/%3E%3Cpath%20stroke=%27%23cc98a6%27%20stroke-opacity=%270.16%27%20stroke-width=%27165%27%20d=%27M-50%20130C190%2040%20440%20190%20370%20380C300%20570%2030%20510%2080%20720C130%20920%20390%20840%20430%201060%27/%3E%3Cpath%20stroke=%27%23cc98a6%27%20stroke-opacity=%270.16%27%20stroke-width=%27106%27%20d=%27M-50%20130C190%2040%20440%20190%20370%20380C300%20570%2030%20510%2080%20720C130%20920%20390%20840%20430%201060%27/%3E%3Cpath%20stroke=%27%23cc98a6%27%20stroke-opacity=%270.16%27%20stroke-width=%2755%27%20d=%27M-50%20130C190%2040%20440%20190%20370%20380C300%20570%2030%20510%2080%20720C130%20920%20390%20840%20430%201060%27/%3E%3Cpath%20stroke=%27%23d9a3b4%27%20stroke-opacity=%270.14%27%20stroke-width=%27153%27%20d=%27M1090%201190C1250%20980%201480%201060%201620%20890C1760%20720%201890%20810%201990%20690%27/%3E%3Cpath%20stroke=%27%23d9a3b4%27%20stroke-opacity=%270.14%27%20stroke-width=%27110%27%20d=%27M1090%201190C1250%20980%201480%201060%201620%20890C1760%20720%201890%20810%201990%20690%27/%3E%3Cpath%20stroke=%27%23d9a3b4%27%20stroke-opacity=%270.14%27%20stroke-width=%2770%27%20d=%27M1090%201190C1250%20980%201480%201060%201620%20890C1760%20720%201890%20810%201990%20690%27/%3E%3Cpath%20stroke=%27%23d9a3b4%27%20stroke-opacity=%270.14%27%20stroke-width=%2737%27%20d=%27M1090%201190C1250%20980%201480%201060%201620%20890C1760%20720%201890%20810%201990%20690%27/%3E%3Cpath%20stroke=%27%23d9a3b4%27%20stroke-opacity=%270.12%27%20stroke-width=%27129%27%20d=%27M-60%20560C100%20470%20250%20560%20330%20650C410%20740%20330%20860%20220%20900%27/%3E%3Cpath%20stroke=%27%23d9a3b4%27%20stroke-opacity=%270.12%27%20stroke-width=%2793%27%20d=%27M-60%20560C100%20470%20250%20560%20330%20650C410%20740%20330%20860%20220%20900%27/%3E%3Cpath%20stroke=%27%23d9a3b4%27%20stroke-opacity=%270.12%27%20stroke-width=%2759%27%20d=%27M-60%20560C100%20470%20250%20560%20330%20650C410%20740%20330%20860%20220%20900%27/%3E%3Cpath%20stroke=%27%23d9a3b4%27%20stroke-opacity=%270.12%27%20stroke-width=%2731%27%20d=%27M-60%20560C100%20470%20250%20560%20330%20650C410%20740%20330%20860%20220%20900%27/%3E%3C/g%3E%3C/svg%3E") center / 100% 100% no-repeat;
+  background: url("data:image/svg+xml,%3Csvg%20xmlns=%27http://www.w3.org/2000/svg%27%20viewBox=%270%200%201920%201100%27%20preserveAspectRatio=%27none%27%3E%3Cdefs%3E%3Cfilter%20id=%27b%27%20x=%27-30%25%27%20y=%27-30%25%27%20width=%27160%25%27%20height=%27160%25%27%3E%3CfeGaussianBlur%20stdDeviation=%2728%27/%3E%3C/filter%3E%3C/defs%3E%3Cg%20filter=%27url(%23b)%27%20fill=%27none%27%20stroke-linecap=%27round%27%20stroke-linejoin=%27round%27%3E%3Cpath%20stroke=%27%23cc98a6%27%20stroke-opacity=%270.16%27%20stroke-width=%27230%27%20d=%27M-50%20130C190%2040%20440%20190%20370%20380C300%20570%2030%20510%2080%20720C130%20920%20390%20840%20430%201060%27/%3E%3Cpath%20stroke=%27%23cc98a6%27%20stroke-opacity=%270.16%27%20stroke-width=%27165%27%20d=%27M-50%20130C190%2040%20440%20190%20370%20380C300%20570%2030%20510%2080%20720C130%20920%20390%20840%20430%201060%27/%3E%3Cpath%20stroke=%27%23cc98a6%27%20stroke-opacity=%270.16%27%20stroke-width=%27106%27%20d=%27M-50%20130C190%2040%20440%20190%20370%20380C300%20570%2030%20510%2080%20720C130%20920%20390%20840%20430%201060%27/%3E%3Cpath%20stroke=%27%23cc98a6%27%20stroke-opacity=%270.16%27%20stroke-width=%2755%27%20d=%27M-50%20130C190%2040%20440%20190%20370%20380C300%20570%2030%20510%2080%20720C130%20920%20390%20840%20430%201060%27/%3E%3Cpath%20stroke=%27%23d9a3b4%27%20stroke-opacity=%270.12%27%20stroke-width=%27129%27%20d=%27M-60%20560C100%20470%20250%20560%20330%20650C410%20740%20330%20860%20220%20900%27/%3E%3Cpath%20stroke=%27%23d9a3b4%27%20stroke-opacity=%270.12%27%20stroke-width=%2793%27%20d=%27M-60%20560C100%20470%20250%20560%20330%20650C410%20740%20330%20860%20220%20900%27/%3E%3Cpath%20stroke=%27%23d9a3b4%27%20stroke-opacity=%270.12%27%20stroke-width=%2759%27%20d=%27M-60%20560C100%20470%20250%20560%20330%20650C410%20740%20330%20860%20220%20900%27/%3E%3Cpath%20stroke=%27%23d9a3b4%27%20stroke-opacity=%270.12%27%20stroke-width=%2731%27%20d=%27M-60%20560C100%20470%20250%20560%20330%20650C410%20740%20330%20860%20220%20900%27/%3E%3C/g%3E%3C/svg%3E") center / 100% 100% no-repeat;
+  translate: calc(var(--lx, 0) * 60px) calc(var(--ly, 0) * 45px);
+  animation: ribbon-drift-left 17s ease-in-out infinite alternate;
 }
 .faq-gradient::after,
 .works-blobs::after {
-  content: none;
+  background: url("data:image/svg+xml,%3Csvg%20xmlns=%27http://www.w3.org/2000/svg%27%20viewBox=%270%200%201920%201100%27%20preserveAspectRatio=%27none%27%3E%3Cdefs%3E%3Cfilter%20id=%27b%27%20x=%27-30%25%27%20y=%27-30%25%27%20width=%27160%25%27%20height=%27160%25%27%3E%3CfeGaussianBlur%20stdDeviation=%2728%27/%3E%3C/filter%3E%3C/defs%3E%3Cg%20filter=%27url(%23b)%27%20fill=%27none%27%20stroke-linecap=%27round%27%20stroke-linejoin=%27round%27%3E%3Cpath%20stroke=%27%23c8869c%27%20stroke-opacity=%270.17%27%20stroke-width=%27255%27%20d=%27M1990%20-60C1730%20110%201520%2040%201470%20250C1420%20470%201730%20420%201690%20650C1650%20870%201360%20790%201350%201000C1344%201100%201480%201150%201620%201180%27/%3E%3Cpath%20stroke=%27%23c8869c%27%20stroke-opacity=%270.17%27%20stroke-width=%27184%27%20d=%27M1990%20-60C1730%20110%201520%2040%201470%20250C1420%20470%201730%20420%201690%20650C1650%20870%201360%20790%201350%201000C1344%201100%201480%201150%201620%201180%27/%3E%3Cpath%20stroke=%27%23c8869c%27%20stroke-opacity=%270.17%27%20stroke-width=%27117%27%20d=%27M1990%20-60C1730%20110%201520%2040%201470%20250C1420%20470%201730%20420%201690%20650C1650%20870%201360%20790%201350%201000C1344%201100%201480%201150%201620%201180%27/%3E%3Cpath%20stroke=%27%23c8869c%27%20stroke-opacity=%270.17%27%20stroke-width=%2761%27%20d=%27M1990%20-60C1730%20110%201520%2040%201470%20250C1420%20470%201730%20420%201690%20650C1650%20870%201360%20790%201350%201000C1344%201100%201480%201150%201620%201180%27/%3E%3Cpath%20stroke=%27%23d9a3b4%27%20stroke-opacity=%270.14%27%20stroke-width=%27153%27%20d=%27M1090%201190C1250%20980%201480%201060%201620%20890C1760%20720%201890%20810%201990%20690%27/%3E%3Cpath%20stroke=%27%23d9a3b4%27%20stroke-opacity=%270.14%27%20stroke-width=%27110%27%20d=%27M1090%201190C1250%20980%201480%201060%201620%20890C1760%20720%201890%20810%201990%20690%27/%3E%3Cpath%20stroke=%27%23d9a3b4%27%20stroke-opacity=%270.14%27%20stroke-width=%2770%27%20d=%27M1090%201190C1250%20980%201480%201060%201620%20890C1760%20720%201890%20810%201990%20690%27/%3E%3Cpath%20stroke=%27%23d9a3b4%27%20stroke-opacity=%270.14%27%20stroke-width=%2737%27%20d=%27M1090%201190C1250%20980%201480%201060%201620%20890C1760%20720%201890%20810%201990%20690%27/%3E%3C/g%3E%3C/svg%3E") center / 100% 100% no-repeat;
+  translate: calc(var(--rx, 0) * 60px) calc(var(--ry, 0) * 45px);
+  animation: ribbon-drift-right 23s ease-in-out infinite alternate;
+}
+@keyframes ribbon-drift-left {
+  0% { transform: translate(-1.5%, 1%) scale(1) rotate(-0.8deg); }
+  50% { transform: translate(1%, -1.5%) scale(1.04) rotate(0.6deg); }
+  100% { transform: translate(1.5%, 1.2%) scale(1.02) rotate(1.2deg); }
+}
+@keyframes ribbon-drift-right {
+  0% { transform: translate(1.2%, -1.2%) scale(1.03) rotate(1deg); }
+  50% { transform: translate(-1.5%, 0.8%) scale(1) rotate(-0.5deg); }
+  100% { transform: translate(0.6%, 1.6%) scale(1.04) rotate(-1.2deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .faq-gradient::before,
+  .faq-gradient::after,
+  .works-blobs::before,
+  .works-blobs::after { animation: none; }
 }
 .faq {
   --faq-ink: #222222;
@@ -2323,9 +2396,11 @@
   height: var(--faq-height);
   padding-top: calc(72 * var(--grid-u));
 }
-/* The heading starts where the testimonials' does (`--testi-head`, 90). */
+/* Lower than the testimonials' heading (`--testi-head`, 90), so the heading
+   and the question list sit centred in the screen: the list's faded lower
+   end otherwise leaves more room below than above. */
 @media (min-width: 701px) and (min-height: 561px) {
-  .faq { padding-top: calc(90 * var(--grid-u)); }
+  .faq { padding-top: calc(130 * var(--grid-u)); }
 }
 /* The heading and its intro follow the same scale as the testimonials'
    (`--grid-u`: the artboard, shrunk to fit a held screen), so the two match. */
@@ -2430,9 +2505,8 @@
   outline: none;
 }
 .faq-hint {
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  color: color-mix(in srgb, var(--faq-ink) 70%, transparent);
+  letter-spacing: 0.2em;
+  color: #222222;
 }
 .faq-card {
   /* No box: the answer sits straight on the blurred list. */
@@ -2461,36 +2535,38 @@
 @media (prefers-reduced-motion: no-preference) {
   .case-dialog {
     --ease-out: cubic-bezier(0.33, 1, 0.68, 1);
-    --pop: linear(0, 0.009, 0.035 2.1%, 0.141, 0.281 6.7%, 0.723 12.9%, 0.938 16.7%, 1.017, 1.077, 1.121, 1.149 24.3%, 1.159, 1.163, 1.161, 1.154 29.9%, 1.129 32.8%, 1.051 39.6%, 1.017 43.1%, 0.991, 0.977 51%, 0.974 53.8%, 0.975 57.1%, 0.997 69.8%, 1.003 76.9%, 1.004 83.8%, 1);
-    --launch: translate(var(--from-x, 0px), var(--from-y, 3rem)) scale(var(--from-s, 0.3)) rotate(-7deg);
     opacity: 0;
-    transition: opacity 0.14s ease-in 0.04s, display 0.2s allow-discrete, overlay 0.2s allow-discrete;
+    transition: opacity 0.2s ease-out, display 0.2s allow-discrete, overlay 0.2s allow-discrete;
   }
   .case-dialog[open] {
     opacity: 1;
-    transition: opacity 0.25s ease-out;
+    transition: opacity 0.35s ease-in;
   }
   .case-dialog::backdrop {
     opacity: 0;
-    transition: opacity 0.2s ease, display 0.2s allow-discrete, overlay 0.2s allow-discrete;
+    transition: opacity 0.2s ease-out, display 0.2s allow-discrete, overlay 0.2s allow-discrete;
   }
   .case-dialog[open]::backdrop {
     opacity: 1;
-    transition: opacity 0.2s ease-out;
+    transition: opacity 0.35s ease-in;
   }
 
-  .case-card {
-    transform: var(--launch);
-    transition: transform 0.2s cubic-bezier(0.55, 0, 0.8, 0.3);
-  }
-  .case-dialog[open] .case-card {
-    transform: none;
-    transition: transform 0.9s var(--ease-out);
-  }
   @starting-style {
     .case-dialog[open] { opacity: 0; }
     .case-dialog[open]::backdrop { opacity: 0; }
-    .case-dialog[open] .case-card { transform: var(--launch); }
+  }
+
+  .case-panel[data-dir] {
+    animation: case-card-turn 0.6s var(--ease-out) both;
+  }
+
+  @keyframes case-card-turn {
+    from {
+      transform: translateX(calc(var(--dir, 1) * 16%));
+    }
+    to {
+      transform: none;
+    }
   }
 
 }

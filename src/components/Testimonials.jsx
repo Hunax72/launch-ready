@@ -50,24 +50,64 @@ export default function Testimonials({ shown = true }) {
 
   // A mouse wheel (or vertical swipe) over a card moves the row sideways.
   // Anywhere else, or once it reaches either end, the page scrolls as usual.
+  // A wheel notch is a ~100px step, so each one moves a target instead, and the
+  // row glides towards it frame by frame.
   useEffect(() => {
     const track = ref.current
     if (!track) return
+    let raf = 0
+    let time = 0
+    let pos = 0 // unrounded position (scrollLeft snaps to whole pixels)
+    let target = 0
+    let written = 0 // scrollLeft as we last left it
+    const stop = () => {
+      cancelAnimationFrame(raf)
+      raf = 0
+    }
+    const step = (now) => {
+      // Something else moved the row (trackpad, keyboard, resize): let it.
+      if (Math.abs(track.scrollLeft - written) > 2) return stop()
+      const dt = Math.min(Math.max(now - time, 0), 50)
+      time = now
+      pos += (target - pos) * (1 - Math.exp(-dt / 120))
+      const done = Math.abs(target - pos) < 0.5
+      if (done) pos = target
+      track.scrollLeft = pos
+      written = track.scrollLeft
+      raf = done ? 0 : requestAnimationFrame(step)
+    }
     const onWheel = (e) => {
       if (e.ctrlKey || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return // zoom, or already sideways
-      // Not on the empty space above the cards (where they rise to on hover).
-      if (!e.target.closest('.testi-slot')) return
-      // Only once the whole row is on screen, so the page isn't caught early.
-      const rect = track.getBoundingClientRect()
-      if (rect.top < -40 || rect.bottom > window.innerHeight + 40) return
+      if (!raf) {
+        // Not on the empty space above the cards (where they rise to on hover).
+        if (!e.target.closest('.testi-slot')) return
+        // Only once the whole row is on screen, so the page isn't caught early.
+        const rect = track.getBoundingClientRect()
+        if (rect.top < -40 || rect.bottom > window.innerHeight + 40) return
+        pos = target = written = track.scrollLeft
+      }
       const delta = e.deltaMode === 1 ? e.deltaY * 32 : e.deltaY
       const max = track.scrollWidth - track.clientWidth
-      if (delta > 0 ? track.scrollLeft >= max - 1 : track.scrollLeft <= 0) return
+      if (delta > 0 ? target >= max - 1 : target <= 0) {
+        // At the end: the page takes over, but only once the glide has landed.
+        if (raf) e.preventDefault()
+        return
+      }
       e.preventDefault()
-      track.scrollLeft += delta
+      target = Math.min(Math.max(target + delta, 0), max)
+      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        stop()
+        track.scrollLeft = target
+      } else if (!raf) {
+        time = performance.now()
+        raf = requestAnimationFrame(step)
+      }
     }
     track.addEventListener('wheel', onWheel, { passive: false })
-    return () => track.removeEventListener('wheel', onWheel)
+    return () => {
+      stop()
+      track.removeEventListener('wheel', onWheel)
+    }
   }, [ref])
 
   return (
@@ -91,7 +131,9 @@ export default function Testimonials({ shown = true }) {
             style={{
               '--tilt': `${card.tilt}deg`,
               '--turn': `${card.turn}deg`,
-              height: u(430),
+              // Fits the longest quote (Chad's) with no room to spare; the rest
+              // match it, their tags kept at the bottom.
+              minHeight: u(398),
               padding: `${u(32)} ${u(46)} ${u(26)}`,
               borderRadius: u(16),
             }}

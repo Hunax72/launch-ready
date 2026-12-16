@@ -13,19 +13,19 @@ import { m } from './units'
 const ITEMS = [
   {
     title: 'Your On-Call Launch Bestie',
-    body: 'Questions at midnight? Need help figuring out the next move? I’m just a message away. Think of me as your go-to launch partner, ready to jump in and help you navigate the process, wherever you are and whenever you need me.',
+    body: 'Questions at midnight? I’m just a message away. Think of me as your go-to launch partner, ready to help you, wherever you are and whenever you need me.',
   },
   {
     title: 'Your Entire Funnel, Built',
-    body: 'Sales page, opt-in, checkout, thank-you page and every email in between. I build the whole path from first click to purchase, so each step leads naturally to the next and nothing falls through the cracks.',
+    body: 'Sales page, Opt-ins, Tags, Master Sequences, you’ll have a complete funnel built from curious visitor to paying customer.',
   },
   {
     title: 'The Tech Stuff? Handled.',
-    body: 'Domains, integrations, payments, automations and testing. I connect it all and make sure it works, so you never have to wrestle with settings or wonder whether that checkout link is broken.',
+    body: 'Domains, integrations, payments, and automations? Consider it taken care of. I’ll get the important pieces connected so you’re not stuck troubleshooting tech at the last minute.',
   },
   {
     title: 'Your Next Move, Already in Sight',
-    body: 'Launch day isn’t the finish line. You’ll walk away with a clear plan for what comes next, so you can keep the momentum going long after the doors open.',
+    body: 'The launch doesn’t end when you hit publish. You’ll know what comes next. No launching and then wondering, “Okay... now what?”',
   },
 ]
 

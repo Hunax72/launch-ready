@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import introVideo from '../assets/Jenesia Red - Rebranding(1) Red Bg Intro-2.mp4'
 import loopVideo from '../assets/loop-light-seamless.mp4'
 import useMagnet from '../hooks/useMagnet'
+import useParallax from '../hooks/useParallax'
 import Signature from './Signature'
 
 
@@ -38,6 +39,12 @@ const LOOP_BOX = {
   maskImage: `linear-gradient(to right, transparent, #000 calc(420 * ${VS}))`,
 }
 
+// Scroll parallax: the share of the scroll each layer lags behind the page by
+// (0 = moves with the page, 1 = stays put), and how quickly the copy fades out.
+const PARALLAX_VIDEO = 0.5
+const PARALLAX_COPY = 0.25
+const PARALLAX_FADE = 1.5
+
 // Resting angle of the copy (turned slightly away on the right), the much
 // steeper angle it swings in from when it first appears, and how far the
 // cursor can push it either way. Degrees.
@@ -72,6 +79,7 @@ export default function PortfolioSection({ active }) {
   const tiltReady = useRef(false) // mouse tilt waits for the entry swing
   const hireRef = useMagnet(MAGNET)
   const workRef = useMagnet(MAGNET)
+  useParallax(sectionRef)
 
   // (The music now fades out while scrolling through the Honest section.)
 
@@ -261,6 +269,11 @@ export default function PortfolioSection({ active }) {
       onMouseMove={handleTiltMove}
       onMouseLeave={handleTiltLeave}
     >
+      {/* Background layer: trails furthest behind the scroll */}
+      <div
+        className="absolute inset-0 z-0 will-change-[translate]"
+        style={{ translate: `0 calc(var(--scrolled, 0px) * ${PARALLAX_VIDEO})` }}
+      >
       {[introVideo, loopVideo, loopVideo].map((src, i) => (
         <video
           key={i}
@@ -281,6 +294,7 @@ export default function PortfolioSection({ active }) {
           }}
         />
       ))}
+      </div>
 
       {/* Role tagline — pinned to the viewport top-left */}
       <p
@@ -305,8 +319,13 @@ export default function PortfolioSection({ active }) {
         {/* Headline, subtext and buttons tilt together */}
         <div
           ref={tiltRef}
-          className="absolute inset-0 will-change-transform"
-          style={{ transformOrigin: `${u(490)} ${u(540)}` }}
+          className="absolute inset-0 will-change-[transform,translate,opacity]"
+          // `translate`, not `transform`: the tilt owns `transform`.
+          style={{
+            transformOrigin: `${u(490)} ${u(540)}`,
+            translate: `0 calc(var(--scrolled, 0px) * ${PARALLAX_COPY})`,
+            opacity: `calc(1 - var(--progress, 0) * ${PARALLAX_FADE})`,
+          }}
         >
           <h2
             className="absolute leading-none font-normal whitespace-nowrap"

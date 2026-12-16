@@ -1,3 +1,4 @@
+import proofRow from '../assets/testimonials-proof.webp'
 import { useState } from 'react'
 import useInView from '../hooks/useInView'
 import { m } from './units'
@@ -151,10 +152,7 @@ function Testimonials() {
           These are people who were once looking for the same things you are. Take a look at what they have to say.
         </p>
         <div className="testi-proof" style={{ marginTop: m(18) }}>
-          <span className="testi-avatar" aria-hidden="true" />
-          <span className="testi-avatar" aria-hidden="true" />
-          <span className="testi-avatar" aria-hidden="true" />
-          <span className="testi-proof-count">100+<span className="sr-only"> creators helped</span></span>
+          <img src={proofRow} alt="100+ creators helped" className="testi-proof-img" />
         </div>
       </header>
 

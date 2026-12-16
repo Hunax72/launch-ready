@@ -8,7 +8,7 @@ import useMagnet from '../hooks/useMagnet'
 // Supply the owner's actual destinations without baking a guessed address into the site.
 const CONTACT_URL = import.meta.env.VITE_CONTACT_URL
 const CONSULTATION_URL = import.meta.env.VITE_CONSULTATION_URL
-const BUTTON_MAGNET = { padding: 18, strength: 8 }
+const BUTTON_MAGNET = { padding: 100, strength: 8, stiffness: 170, damping: 16, tilt: 6 }
 
 // A small, fixed set of embers: only transform and opacity animate.
 const SPARKS = Array.from({ length: 18 }, (_, i) => ({

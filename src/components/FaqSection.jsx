@@ -45,15 +45,15 @@ function HireCta({ onNavigate }) {
       href="#contact"
       className="faq-cta cta-ring inline-flex items-center justify-center bg-brand-red font-extrabold whitespace-nowrap text-white uppercase transition-[background-color] duration-200 hover:bg-brand-red-dark"
       style={{
-        marginTop: u(50),
-        width: u(391),
-        height: u(73),
-        borderRadius: u(14),
+        marginTop: u(35),
+        width: u(274),
+        height: u(51),
+        borderRadius: u(10),
         // Inter's capitals sit high in the line; this centres them.
-        paddingTop: u(4.5),
-        fontSize: u(27),
+        paddingTop: u(3.15),
+        fontSize: u(19),
         letterSpacing: '-0.02em',
-        boxShadow: `0 ${u(8)} ${u(30)} rgba(0,0,0,0.12)`,
+        boxShadow: `0 ${u(6)} ${u(21)} rgba(0,0,0,0.12)`,
       }}
       // Go to the contact section without the click-anywhere-to-go-back.
       onClick={(event) => {
@@ -141,7 +141,7 @@ export default function FaqSection() {
       data-in={inView || undefined}
       data-open={open !== null || undefined}
       onKeyDown={(e) => e.key === 'Escape' && open !== null && close()}
-      style={{ '--u': 'calc(0.8 * 100cqw / 1920)', paddingBottom: u(60) }}
+      style={{ '--u': 'calc(0.8 * 100cqw / 1920)', paddingBottom: u(10) }}
     >
       <div className="faq-body relative flex min-h-0 w-full flex-1 flex-col items-center" inert={open !== null}>
         <div className="faq-head text-center">
@@ -165,8 +165,8 @@ export default function FaqSection() {
         </div>
         <div
           ref={listRef}
-          className="faq-list no-scrollbar relative min-h-0 flex-1 overflow-y-auto"
-          style={{ marginTop: u(40), marginBottom: u(30), paddingInline: u(60) }}
+          className="faq-list no-scrollbar relative min-h-0 max-w-full flex-1 self-center overflow-y-auto"
+          style={{ marginTop: u(40), marginBottom: u(30), paddingInline: u(28) }}
           onScroll={wrapScroll}
         >
           {Array.from({ length: 2 * copies + 1 }, (_, index) => {
@@ -207,9 +207,9 @@ export default function FaqSection() {
           className="faq-answer absolute inset-0 flex cursor-pointer flex-col items-center justify-center"
           onClick={close}
         >
-          <div className="faq-card text-center" style={{ width: u(1100), padding: `${u(24)} ${u(80)}` }}>
-            <h3 className="font-bold" style={{ fontSize: u(36), lineHeight: 1.3 }}>{QUESTIONS[open]}</h3>
-            <p style={{ marginTop: u(26), fontSize: u(30), lineHeight: 1.55 }}>
+          <div className="faq-card text-center" style={{ width: u(770), padding: `${u(17)} ${u(56)}` }}>
+            <h3 className="font-bold" style={{ fontSize: u(25), lineHeight: 1.3 }}>{QUESTIONS[open]}</h3>
+            <p style={{ marginTop: u(18), fontSize: u(21), lineHeight: 1.55 }}>
               Placeholder answer: write the real reply to this question here, in two or three short sentences.
             </p>
             <HireCta onNavigate={() => setOpen(null)} />
@@ -217,10 +217,10 @@ export default function FaqSection() {
           <button
             ref={backRef}
             type="button"
-            className="faq-hint absolute cursor-pointer"
-            style={{ bottom: u(60), fontSize: u(19) }}
+            className="faq-hint absolute cursor-pointer focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-current"
+            style={{ bottom: u(60), fontSize: 'clamp(12px, calc(16 * var(--u)), 17px)' }}
           >
-            Click anywhere to go back ›
+            click anywhere to go back &gt;
           </button>
         </div>
       )}
