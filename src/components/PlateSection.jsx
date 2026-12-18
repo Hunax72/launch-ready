@@ -52,10 +52,10 @@ const ITEMS = [
   },
 ]
 
-const HEADING = { size: 57, lineHeight: 62 }
-const SCRIPT_SIZE = 59
-const TITLE = { size: 48, lineHeight: 51 }
-const BODY = { size: 22, lineHeight: 26 }
+const HEADING = { size: 88, lineHeight: 92 }
+const SCRIPT_SIZE = 60
+const TITLE = { size: 40, lineHeight: 51 }
+const BODY = { size: 20, lineHeight: 26 }
 const NUMBER = 25
 
 export default function PlateSection() {

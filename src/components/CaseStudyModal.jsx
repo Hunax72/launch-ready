@@ -10,7 +10,7 @@ import { CASES, caseAt } from './caseStudies'
 // Every size below is a share of the card's width (cqw), measured off the Canva
 // mockup (a 16:9 card); the `max()`s keep text readable on small screens.
 const ARROW =
-  'absolute top-1/2 z-10 grid size-[clamp(44px,4vw,64px)] -translate-y-1/2 cursor-pointer place-items-center rounded-full text-[#171717] transition-[background-color,transform] duration-150 hover:bg-white/20 active:scale-90 focus-visible:bg-white/20 focus-visible:outline-2 focus-visible:outline-white max-[640px]:fixed max-[640px]:translate-y-0 max-[640px]:bg-white/85 max-[640px]:hover:bg-white'
+  'absolute top-1/2 z-10 grid size-[clamp(44px,4vw,64px)] -translate-y-1/2 cursor-pointer place-items-center rounded-full text-[#171717] transition-[background-color,transform] duration-150 hover:bg-white/20 active:scale-90 focus-visible:bg-white/20 focus-visible:outline-2 focus-visible:outline-white max-[640px]:fixed max-[640px]:translate-y-0 max-[640px]:text-white max-[640px]:hover:bg-white/15 max-[640px]:drop-shadow-[0_2px_8px_rgba(0,0,0,0.65)]'
 
 export default function CaseStudyModal({ dialogRef, position, onMove: move }) {
   const index = caseAt(position)
@@ -53,10 +53,10 @@ export default function CaseStudyModal({ dialogRef, position, onMove: move }) {
       >
         {/* Width also follows the screen's height, so it fits without scrolling */}
         <div className="case-card relative w-[min(1180px,100%,165dvh)] [--arrow-gap:clamp(0px,calc(12vw-100px),72px)]">
-          <button type="button" className={`${ARROW} right-full mr-[var(--arrow-gap)] max-[640px]:top-auto max-[640px]:right-auto max-[640px]:bottom-1 max-[640px]:left-[25%] max-[640px]:mr-0`} onClick={() => move(-1)} aria-label="Previous case study">
+          <button type="button" className={`${ARROW} right-full mr-[var(--arrow-gap)] max-[640px]:top-auto max-[640px]:right-auto max-[640px]:bottom-[max(12px,env(safe-area-inset-bottom))] max-[640px]:left-[25%] max-[640px]:mr-0`} onClick={() => move(-1)} aria-label="Previous case study">
             <Arrowhead className="rotate-180" />
           </button>
-          <button type="button" className={`${ARROW} left-full ml-[var(--arrow-gap)] max-[640px]:top-auto max-[640px]:right-[25%] max-[640px]:bottom-1 max-[640px]:left-auto max-[640px]:ml-0`} onClick={() => move(1)} aria-label="Next case study">
+          <button type="button" className={`${ARROW} left-full ml-[var(--arrow-gap)] max-[640px]:top-auto max-[640px]:right-[25%] max-[640px]:bottom-[max(12px,env(safe-area-inset-bottom))] max-[640px]:left-auto max-[640px]:ml-0`} onClick={() => move(1)} aria-label="Next case study">
             <Arrowhead />
           </button>
 
@@ -142,7 +142,7 @@ export default function CaseStudyModal({ dialogRef, position, onMove: move }) {
                           </span>
                           <span className="max-w-[36cqw] @max-[640px]:max-w-none">
                             <strong className="block text-[length:max(12px,1.4cqw)] leading-[1.3] font-bold tracking-[-0.02em] text-[#545454]">{name}</strong>
-                            <span className="mt-[0.3cqw] block max-w-[32cqw] text-[length:max(10px,0.87cqw)] leading-[1.25] text-[#aaa] @max-[640px]:max-w-none">{text}</span>
+                            <span className="mt-[0.3cqw] block max-w-[32cqw] text-[length:max(12px,1.1cqw)] leading-[1.25] text-[#aaa] @max-[640px]:max-w-none">{text}</span>
                           </span>
                         </li>
                       )

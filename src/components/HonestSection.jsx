@@ -8,8 +8,9 @@ import biggestWhy from '../assets/cards section 3.5/pic2.webp'
 import pets from '../assets/cards section 3.5/pic3.webp'
 import travel from '../assets/cards section 3.5/pic4.webp'
 import yogaBack from '../assets/cards section 3.5/back-yoga.webp'
-import cityBack from '../assets/cards section 3.5/back-city-of-love.webp'
-import petsBack from '../assets/cards section 3.5/back-lexy.webp'
+import whyBack from '../assets/cards section 3.5/back-inspiration-card.webp'
+import cityBack from '../assets/cards section 3.5/back-city-of-love-card.webp'
+import petsBack from '../assets/cards section 3.5/back-lexy-card.webp'
 import phoneVideo from '../assets/cards section 3.5/Intro4.webm'
 // The card photo with the white card baked in under her (from picsection4.webp),
 // so the card's edges come from this one picture: a separate white panel under
@@ -106,7 +107,7 @@ const CARD_LEFT = {
   // the card's perspective instead of looking squeezed inside it. The right
   // padding is wider because her hair crosses the card's right edge.
   left: 50,
-  font: 20.4,
+  font: 20,
   leading: 30.5,
   top: 67.5,
   stretch: 1,
@@ -125,7 +126,7 @@ const CARD_RIGHT = {
   quad: [[1130, 391], [1592, 350], [1592, 632], [1130, 583]],
   // Same even padding all round; clear of her hair, which crosses the left edge.
   left: 48,
-  font: 19.9,
+  font: 20,
   leading: 28,
   top: 49.5,
   stretch: 1,
@@ -154,7 +155,7 @@ const LETTER = {
 // closer to her sleeve and leans a little less than "Funnels").
 const CREATIVES = { ...LETTER, quad: [[384, 467], [706, 535], [780, 821], [493, 890]] }
 
-const BUTTON = { top: 789, w: 273, h: 50, cx: 934 }
+const BUTTON = { top: 789, w: 360, h: 66, cx: 934 }
 
 // Both layouts are 1920 × 1080 Canva slides. On screens shorter than that, the
 // whole slide (portrait included) scales down to fit, centred, so nothing is
@@ -225,6 +226,7 @@ const PERSONAL_CARDS = [
     image: biggestWhy, face: [97, 173], title: 'My Biggest Why',
     description: 'Mom first, dreamer always.',
     story: MOTHERHOOD_STORY,
+    back: { src: whyBack, ratio: 1400 / 1313 },
     icon: 'M12 2a4 4 0 1 0 0 8 4 4 0 0 0 0-8Zm0 9c-4.2 0-7 3.6-7 7.1C5 21 8.1 22 12 22s7-1 7-3.9c0-3.5-2.8-7.1-7-7.1Zm0 4c1.9-2 5 .3 2.8 2.7L12 20l-2.8-2.3C7 15.3 10.1 13 12 15Z',
     x: 528, y: 475, width: 166, slide: -65, lean: 9, turn: -20, spin: -8, depth: 450,
   },
@@ -232,7 +234,7 @@ const PERSONAL_CARDS = [
     image: travel, face: [398, 231], title: 'City of Love',
     description: 'A local with a love for good food.',
     story: "I'm from Iloilo City, the City of Love! But did you know it's also recognized as a UNESCO Creative City of Gastronomy? From La Paz Batchoy to Pancit Molo, this city has a food culture worth celebrating. If you're a foodie or planning to visit, I already have a few local favorites to share!",
-    back: { src: cityBack, ratio: 1400 / 1311 },
+    back: { src: cityBack, ratio: 1400 / 1310 },
     icon: 'M22 4.5c-.6-.9-2-.9-3-.5l-3.6 1.7-7.1-3.1-2.1 1 5.3 4-5.2 2.5-3.7-1.3L1 9.6l4 4.2 1.2.3 7-2.7-.8 7.8 2.2-1 2.9-8.5 3.3-1.8c1.5-.8 1.8-2.4 1.2-3.4Z',
     x: 1196, y: 430, width: 254, slide: 55, lean: 12, turn: -14, spin: -5, depth: 940, front: true,
   },
@@ -240,7 +242,7 @@ const PERSONAL_CARDS = [
     image: pets, face: [0, 210], title: 'Lexy & Katana',
     description: 'My furry little sidekicks.',
     story: "Meet Lexy, my half-Persian, half-British Shorthair kitty, and Katana, my adorable Shih Tzu! They're my little bundles of joy, professional attention-seekers, and sometimes the biggest distractions during work hours. Fellow fur parents, you get it!",
-    back: { src: petsBack, ratio: 1400 / 1303 },
+    back: { src: petsBack, ratio: 1400 / 1302 },
     icon: 'M12 11c-2.9 0-3 2.7-5.1 4.3-2.6 2-.8 5.2 1.6 5.2 1.4 0 2.1-.8 3.5-.8s2.1.8 3.5.8c2.4 0 4.2-3.2 1.6-5.2C15 13.7 14.9 11 12 11ZM3 7c1.2-.6 2.7.3 3.4 1.8.8 1.6.5 3.2-.7 3.8s-2.7-.2-3.5-1.8C1.5 9.2 1.8 7.6 3 7Zm5.7-4c1.3-.2 2.5 1.1 2.8 2.9.3 1.8-.4 3.4-1.7 3.6C8.5 9.7 7.2 8.4 7 6.6 6.7 4.8 7.4 3.2 8.7 3Zm6.6 0c1.3.2 2 1.8 1.7 3.6-.2 1.8-1.5 3.1-2.8 2.9-1.3-.2-2-1.8-1.7-3.6.3-1.8 1.5-3.1 2.8-2.9ZM21 7c1.2.6 1.5 2.2.8 3.8-.8 1.6-2.3 2.4-3.5 1.8s-1.5-2.2-.7-3.8C18.3 7.3 19.8 6.4 21 7Z',
     x: 1380, y: 780, width: 172, slide: 65, lean: 6, turn: 17, spin: 12, depth: 450,
   },
@@ -1067,7 +1069,7 @@ export default function HonestSection() {
                 height: u(BUTTON.h),
                 borderRadius: u(12),
                 paddingTop: u(2),
-                fontSize: u(20),
+                fontSize: u(26),
                 letterSpacing: '-0.02em',
                 boxShadow: `0 ${u(8)} ${u(30)} rgba(0,0,0,0.12)`,
               }}
@@ -1081,7 +1083,7 @@ export default function HonestSection() {
                 strokeWidth={3.6}
                 strokeLinecap="round"
                 strokeLinejoin="round"
-                style={{ width: u(18), height: u(18), marginLeft: u(7) }}
+                style={{ width: u(23), height: u(23), marginLeft: u(9) }}
               >
                 <path d="M3 12h16m-6-7 7 7-7 7" />
               </svg>
@@ -1114,9 +1116,9 @@ export default function HonestSection() {
           ref={copyRef(0)}
           className="blur-reveal font-bestie absolute left-0 text-center leading-none font-normal whitespace-nowrap"
           style={{
-            top: u(64.4),
+            top: u(36),
             width: u(1920),
-            fontSize: u(51),
+            fontSize: u(76),
             letterSpacing: '-0.01em',
           }}
         >
@@ -1128,10 +1130,10 @@ export default function HonestSection() {
           className={QUOTE}
           style={{
             left: u(293.2),
-            top: keepCentre(693.9, 33.6, 6),
+            top: keepCentre(703.5, 30.4, 6),
             width: u(600),
-            fontSize: s9(31.6),
-            lineHeight: s9(33.6),
+            fontSize: s9(28),
+            lineHeight: s9(30.4),
             letterSpacing: QUOTE_TRACKING,
           }}
         >
@@ -1153,10 +1155,10 @@ export default function HonestSection() {
           className={QUOTE}
           style={{
             left: u(956),
-            top: keepCentre(879.1, 25.5, 5),
+            top: keepCentre(866.85, 30.4, 5),
             width: u(600),
-            fontSize: s9(24.7),
-            lineHeight: s9(25.5),
+            fontSize: s9(28),
+            lineHeight: s9(30.4),
             letterSpacing: QUOTE_TRACKING,
           }}
         >

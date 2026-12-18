@@ -8,6 +8,8 @@ import useMagnet from '../hooks/useMagnet'
  * its own over the blur; a click anywhere (or Esc) goes back. The featured question
  * starts centred and highlighted until the visitor hovers or picks another.
  * Colours live in the `.faq-testimonials` rule in index.css. Sized in Canva px (`--u`).
+ * Phones use this same component, resized by the `.mobile-root .faq` rules in
+ * mobile/mobile.css.
  */
 const u = (n) => `calc(${n} * var(--u))`
 
@@ -46,12 +48,12 @@ function HireCta({ onNavigate }) {
       className="faq-cta cta-ring inline-flex items-center justify-center bg-brand-red font-extrabold whitespace-nowrap text-white uppercase transition-[background-color] duration-200 hover:bg-brand-red-dark"
       style={{
         marginTop: u(35),
-        width: u(274),
-        height: u(51),
+        padding: '0 1.2em',
+        height: '2.6em',
         borderRadius: u(10),
         // Inter's capitals sit high in the line; this centres them.
         paddingTop: u(3.15),
-        fontSize: u(19),
+        fontSize: 'var(--fs-button)',
         letterSpacing: '-0.02em',
         boxShadow: `0 ${u(6)} ${u(21)} rgba(0,0,0,0.12)`,
       }}
@@ -141,14 +143,14 @@ export default function FaqSection() {
       data-in={inView || undefined}
       data-open={open !== null || undefined}
       onKeyDown={(e) => e.key === 'Escape' && open !== null && close()}
-      style={{ '--u': 'calc(0.8 * 100cqw / 1920)', paddingBottom: u(10) }}
+      style={{ paddingBottom: u(10) }}
     >
       <div className="faq-body relative flex min-h-0 w-full flex-1 flex-col items-center" inert={open !== null}>
         <div className="faq-head text-center">
           <h2
             id="faq-heading"
             className="faq-title inline-block font-black uppercase"
-            style={{ fontSize: u(115), letterSpacing: '-0.07em', lineHeight: 1 }}
+            style={{ fontSize: 'var(--fs-title)', letterSpacing: '-0.07em', lineHeight: 1 }}
           >
             <span aria-hidden="true" className="faq-title-script font-smooth font-normal normal-case tracking-normal">
               questions
@@ -157,8 +159,8 @@ export default function FaqSection() {
             <br />
             a few things up<span aria-hidden="true" className="dot-square text-brand-red-dark" />
           </h2>
-          <p style={{ marginTop: u(40), fontSize: u(37.5), letterSpacing: '-0.045em', lineHeight: 1.03 }}>
-            I know you&apos;ve got questions. I&apos;ve probably been asked them before, too!
+          <p style={{ marginTop: u(40), fontSize: 'var(--fs-lead)', letterSpacing: '-0.045em', lineHeight: 1.03 }}>
+            I know you&apos;ve got questions. I&apos;ve probably been asked them before, too!{' '}
             <br />
             Here&apos;s everything you might want to know about working with me.
           </p>
@@ -187,7 +189,7 @@ export default function FaqSection() {
                       className="faq-pill"
                       tabIndex={original ? undefined : -1}
                       data-featured={i === FEATURED || undefined}
-                      style={{ fontSize: u(27), padding: `${u(16)} ${u(38)}` }}
+                      style={{ fontSize: 'var(--fs-body)', padding: `${u(16)} ${u(38)}` }}
                       onClick={(event) => openAnswer(event, i)}
                     >
                       <span className="relative">{question}</span>
@@ -207,9 +209,9 @@ export default function FaqSection() {
           className="faq-answer absolute inset-0 flex cursor-pointer flex-col items-center justify-center"
           onClick={close}
         >
-          <div className="faq-card text-center" style={{ width: u(770), padding: `${u(17)} ${u(56)}` }}>
-            <h3 className="font-bold" style={{ fontSize: u(25), lineHeight: 1.3 }}>{QUESTIONS[open]}</h3>
-            <p style={{ marginTop: u(18), fontSize: u(21), lineHeight: 1.55 }}>
+          <div className="faq-card text-center" style={{ width: u(770), maxWidth: '100%', padding: `${u(17)} ${u(56)}` }}>
+            <h3 className="font-bold" style={{ fontSize: 'var(--fs-h3)', lineHeight: 1.3 }}>{QUESTIONS[open]}</h3>
+            <p style={{ marginTop: u(18), fontSize: 'var(--fs-body)', lineHeight: 1.55 }}>
               Placeholder answer: write the real reply to this question here, in two or three short sentences.
             </p>
             <HireCta onNavigate={() => setOpen(null)} />

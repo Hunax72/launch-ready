@@ -20,9 +20,41 @@
   margin-top: -1px;
   padding-top: 1px;
   background:
-    radial-gradient(ellipse 70% 260px at 0% -20px, #7e3d43 0%, #6d373da6 48%, transparent 100%),
-    radial-gradient(ellipse 60% 220px at 100% 240px, #753a35 0%, #65302d9e 50%, transparent 100%),
+    radial-gradient(ellipse 70% 220px at 0% 150px, #7e3d43 0%, #6d373da6 48%, transparent 100%),
+    radial-gradient(ellipse 60% 220px at 100% 340px, #753a35 0%, #65302d9e 50%, transparent 100%),
     #222;
+}
+
+/* Override desktop #honest and .plate-stage edge gradients inside .m-stage so
+   there are never sharp horizontal gradient cuts between mobile sections. */
+.m-stage #honest {
+  background-color: transparent;
+  background-image: none;
+}
+.m-stage .plate-stage {
+  background:
+    radial-gradient(ellipse 52% 42% at 78% 72%, #57313c, transparent 100%),
+    #222;
+}
+
+/* Mobile Plate: blur unopened accordions while the active scrolled/tapped item stays sharp */
+.m-plate-item .plate-num,
+.m-plate-item .plate-title {
+  transition:
+    filter 340ms ease,
+    opacity 340ms ease,
+    color 300ms ease-out,
+    transform 500ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.m-plate-item:not([data-open]) .plate-num,
+.m-plate-item:not([data-open]) .plate-title {
+  filter: blur(1.6px);
+  opacity: 0.56;
+}
+.m-plate-item[data-open] .plate-num,
+.m-plate-item[data-open] .plate-title {
+  filter: blur(0);
+  opacity: 1;
 }
 
 /* Personal cards ("Know me Personally..."): a soft shadow and a press effect */
@@ -69,80 +101,154 @@
   .m-case { animation: none; }
 }
 
-/* Phone FAQ: frosted pills that open in place */
-.m-faq-item {
-  position: relative;
-  border: 1px solid color-mix(in srgb, var(--faq-ink) 14%, transparent);
-  border-radius: calc(26 * var(--m));
-  background: rgb(255 255 255 / 0.5);
-  box-shadow: 0 2px 10px rgb(0 0 0 / 0.04);
-  -webkit-backdrop-filter: blur(14px);
-  backdrop-filter: blur(14px);
-  opacity: 0;
-  translate: 0 18px;
-  transition: opacity 500ms ease var(--d), translate 600ms cubic-bezier(0.2, 0.8, 0.2, 1) var(--d),
-    background 260ms ease, box-shadow 260ms ease;
+/* Smaller headings and intros for Case Studies, FAQ and Testimonials */
+.mobile-root .m-head,
+.mobile-root .faq-head {
+  --fs-title: clamp(24px, 7.7vw, 46px);       /* 30 on a 390 screen */
+  --fs-accent: calc(var(--fs-title) * 0.86);
+  --fs-lead: clamp(11px, 3.2vw, 19px);        /* 12.5 */
 }
-[data-in] > .m-faq-item { opacity: 1; translate: 0 0; }
-.m-faq-item[data-open] {
-  background: rgb(255 255 255 / 0.85);
-  box-shadow: 0 10px 28px rgb(0 0 0 / 0.12);
+
+/* Phone FAQ: the desktop FaqSection (looping, fading question pills and the
+   answer over a blur), resized. The list is shorter than the screen and inset
+   from its sides, so there is always somewhere to swipe the page itself. */
+.mobile-root .faq {
+  --u: calc(0.6 * var(--m));
+  --fs-body: clamp(10px, 3.08vw, 18px);       /* 12 on a 390 screen */
+  --fs-h3: clamp(14px, 4.36vw, 26px);         /* 17 */
+  height: auto;
+  padding-top: calc(60 * var(--m));
 }
-.m-faq-item > button { border-radius: inherit; }
-.m-faq-item > button:focus-visible { outline: 2px solid #b8192b; outline-offset: 2px; }
-.m-faq-plus {
-  position: relative;
-  width: calc(14 * var(--m));
-  height: calc(14 * var(--m));
+.mobile-root .faq::before { content: none; }
+.mobile-root .faq-head {
+  --u: calc(0.6 * var(--m));
+  padding-inline: calc(18 * var(--m));
 }
-.m-faq-plus::before,
-.m-faq-plus::after {
-  content: '';
-  position: absolute;
-  inset: 50% 0 auto;
-  height: 2px;
-  margin-top: -1px;
-  border-radius: 2px;
-  background: #b8192b;
-  transition: rotate 300ms cubic-bezier(0.2, 0.8, 0.2, 1);
+.mobile-root .faq-head p br { display: none; }
+.mobile-root .faq-body { flex: none; }
+.mobile-root .faq-list {
+  flex: none;
+  width: calc(100% - 36 * var(--m));
+  height: min(56svh, calc(470 * var(--m)));
 }
-.m-faq-plus::after { rotate: 90deg; }
-.m-faq-item[data-open] .m-faq-plus::after { rotate: 0deg; }
-.m-faq-answer {
-  grid-template-rows: 0fr;
-  transition: grid-template-rows 400ms cubic-bezier(0.2, 0.8, 0.2, 1);
+/* Older phones without scroll-driven animations: fade the list's ends */
+@supports not (animation-timeline: view()) {
+  .mobile-root .faq-list {
+    -webkit-mask-image: linear-gradient(transparent, #000 22%, #000 78%, transparent);
+    mask-image: linear-gradient(transparent, #000 22%, #000 78%, transparent);
+  }
 }
-.m-faq-item[data-open] .m-faq-answer { grid-template-rows: 1fr; }
+
+/* Phone testimonial cards: low in the blur until tapped */
+.m-testi-card {
+  rotate: var(--tilt);
+  transition: rotate 450ms ease, translate 500ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.mobile-root .m-testi-slot[data-up],
+.mobile-root .m-testi-slot:has(:focus-visible) { z-index: 20; }
+.m-testi-slot[data-up] .m-testi-card,
+.m-testi-card:focus-visible {
+  rotate: 0deg;
+  translate: 0 calc(-90 * var(--m));
+}
 @media (prefers-reduced-motion: reduce) {
-  .m-faq-item, .m-faq-answer, .m-faq-plus::before, .m-faq-plus::after { transition: none; }
+  .m-testi-card { transition: none; }
+}
+
+/* Phone hero portrait. Her photo is cropped at the boot on its left edge, so
+   when the screen is wider than the picture, that edge sits on the screen's. */
+.m-hero-portrait {
+  width: calc(392 * var(--m));
+  left: min(0px, (100% - 392 * var(--m)) / 2);
+}
+/* Tablets: too much room to sit at the side, so centred with a soft edge */
+@media (min-width: 600px) {
+  .m-hero-portrait {
+    left: calc((100% - 392 * var(--m)) / 2);
+    -webkit-mask-image: linear-gradient(to right, transparent, #000 10%);
+    mask-image: linear-gradient(to right, transparent, #000 10%);
+  }
 }
 
 /* ── Smaller type for the shared sections on phones ───────────────────────
-   The launch plan and contact sections are shared with desktop; these rules
+   The launch plan section is shared with desktop; these rules
    only apply when the phone layout is the one on screen (same query as
    useMobile.js), and bring them in line with the phone sections' sizes. */
 @media (max-width: 767px), (max-aspect-ratio: 4/5) {
   .plan-grid { padding: 44px 18px; row-gap: 24px; }
-  .plan-intro h2 { font-size: clamp(30px, 9vw, 40px); }
-  .plan-intro p { font-size: 14px; margin-top: 12px; }
+  .plan-intro p { margin-top: 12px; }
   .plan-interaction { margin-top: 20px; padding-top: 14px; }
-  .plan-question-heading h3 { font-size: 18px; }
   .plan-counter { font-size: 12px; }
   .plan-instruction { font-size: 13px; }
   .plan-options { gap: 8px; margin-top: 12px; }
-  .plan-option { min-height: 40px; padding: 7px 12px; font-size: 14px; }
-  .plan-card { padding: 20px; font-size: 14px; }
+  .plan-option { min-height: 40px; padding: 7px 12px; }
+  .plan-card { padding: 20px; }
   .plan-card-header span { font-size: 20px; }
   .plan-card-header p { font-size: 13px; }
-  .plan-card-title { font-size: 24px; }
   .plan-preview { margin-top: 20px; }
   .plan-progress { margin-top: 20px; }
   .plan-preview .plan-progress-label { font-size: 12px; }
-  .plan-contact { font-size: 14px; }
+}
 
-  .contact-logo { font-size: 34px; }
-  .contact-role { font-size: 11px; }
-  .contact-heading { font-size: clamp(34px, 9vw, 48px); }
-  .contact-actions { width: min(240px, 100%); gap: 10px; }
-  .contact-button { min-height: 42px; height: 42px; font-size: 14px; }
+/* ── Contact section on phones ────────────────────────────────────────────
+   Shared with desktop (ContactSection.jsx). One screen: the centred headline,
+   her portrait large beneath it (running off the bottom), and the buttons
+   over it. */
+@media (max-width: 767px), (max-aspect-ratio: 4/5) {
+  .contact-section {
+    --m: clamp(0.45px, min(100vw / 390, 100dvh / 760), 1.55px);
+    height: max(100dvh, calc(620 * var(--m)));
+  }
+  .contact-section .contact-copy {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    padding: calc(76 * var(--m)) calc(24 * var(--m)) calc(92 * var(--m));
+    text-align: center;
+  }
+  .contact-section .contact-logo { font-size: calc(46 * var(--m)); }
+  .contact-section .contact-role { margin-top: calc(8 * var(--m)); font-size: calc(12.5 * var(--m)); }
+  .contact-section .contact-heading {
+    margin-top: calc(26 * var(--m));
+    font-size: calc(46 * var(--m));
+  }
+  .contact-section .contact-heading-last { justify-content: center; }
+  .contact-section .contact-actions {
+    position: relative;
+    width: 100%;
+    max-width: calc(330 * var(--m));
+    margin-top: auto;
+    gap: calc(11 * var(--m));
+  }
+  .contact-section .contact-button {
+    min-height: calc(50 * var(--m));
+    height: calc(50 * var(--m));
+    border-radius: calc(12 * var(--m));
+    font-size: calc(15 * var(--m));
+  }
+  /* Frosted buttons, so she shows through them */
+  .contact-section .contact-primary,
+  .contact-section .contact-secondary {
+    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
+  }
+  .contact-section .contact-primary { background: color-mix(in srgb, var(--color-brand-red) 76%, transparent); }
+  .contact-section .contact-secondary { border-width: 2px; background: rgb(255 255 255 / 0.68); }
+  /* A tap leaves "hover" on: keep the pressed colours readable */
+  .contact-section .contact-primary:hover { background: color-mix(in srgb, var(--color-brand-red-dark) 85%, transparent); }
+  .contact-section .contact-secondary:hover { background: rgb(34 34 34 / 0.85); }
+  /* Head and shoulders, starting just under the headline. In the picture the
+     top of her head is 16% down (0.29 of its width) and her face is centred. */
+  .contact-section .contact-portrait {
+    --w: calc(540 * var(--m));
+    width: var(--w);
+    left: calc(50% - 0.51 * var(--w));
+    top: calc(290 * var(--m) - 0.29 * var(--w));
+  }
+  .contact-section .contact-fire,
+  .contact-section .contact-glow,
+  .contact-section .contact-sparks { left: 0; width: 100%; height: 48%; }
 }

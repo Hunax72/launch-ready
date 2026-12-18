@@ -33,7 +33,7 @@ function App() {
   if (mobile) return <MobileApp />
 
   return (
-    <main className="relative h-screen w-screen overflow-hidden bg-white">
+    <main className="relative h-dvh w-screen overflow-hidden bg-white">
       <div
         className={
           settled
@@ -56,7 +56,7 @@ function App() {
         <div
           ref={pageRef}
           tabIndex={-1}
-          className="no-scrollbar h-full w-screen shrink-0 overflow-x-hidden overflow-y-auto outline-none [container-type:inline-size]"
+          className="no-scrollbar h-full w-screen shrink-0 overflow-x-hidden overflow-y-auto outline-none motion-safe:scroll-smooth [container-type:inline-size]"
         >
           <PortfolioSection active={activeSection === 1} />
           {/* One dark stage behind these sections so the glow flows across them */}

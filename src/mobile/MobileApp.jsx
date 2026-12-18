@@ -1,12 +1,12 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import Lyrics from '../components/Lyrics'
 import MusicPlayer from '../components/MusicPlayer'
 import LetsTalkButton from '../components/LetsTalkButton'
 import MobileHero from './MobileHero'
 import MobilePortfolio from './MobilePortfolio'
-import PerfectFitBand from '../components/PerfectFitBand'
-import ProofSection from '../components/ProofSection'
-import HonestSection from '../components/HonestSection'
+import MobileBand from './MobileBand'
+import MobileProof from './MobileProof'
+import MobileHonest from './MobileHonest'
 import MobilePlate from './MobilePlate'
 import MobileWorks from './MobileWorks'
 import MobileFaqTestimonials from './MobileFaqTestimonials'
@@ -16,19 +16,19 @@ import './mobile.css'
 
 /*
  * The phone version of the whole page (see App.jsx, which picks it on small
- * portrait screens). Same story as desktop: the hero slides away once, then
- * the rest of the site scrolls vertically.
+ * portrait screens). Same story as desktop, but the site blurs and fades in
+ * over the hero (no slide), then scrolls vertically.
  */
 export default function MobileApp() {
   const [activeSection, setActiveSection] = useState(0)
   const [settled, setSettled] = useState(false)
   const pageRef = useRef(null)
 
-  const enterSite = () => {
-    setActiveSection(1)
-    pageRef.current?.focus({ preventScroll: true })
-  }
-  // "Hire me" in the hero: slide in, then jump to the contact section.
+  const enterSite = () => setActiveSection(1)
+  useEffect(() => {
+    if (activeSection === 1) pageRef.current?.focus({ preventScroll: true })
+  }, [activeSection])
+  // "Hire me" in the hero: fade in, then jump to the contact section.
   const hire = () => {
     enterSite()
     setTimeout(() => {
@@ -40,35 +40,37 @@ export default function MobileApp() {
 
   return (
     <main className="relative h-dvh w-full overflow-hidden bg-white">
-      <div
-        className={
-          settled
-            ? 'flex h-full w-full'
-            : 'flex h-full w-[200%] transition-transform duration-700 ease-[cubic-bezier(0.76,0,0.24,1)] will-change-transform'
-        }
-        style={settled ? undefined : { transform: `translate3d(-${activeSection * 50}%, 0, 0)` }}
-        onTransitionEnd={(e) => {
-          if (e.target === e.currentTarget && activeSection === 1) setSettled(true)
-        }}
-      >
+      <div className="relative h-full w-full">
         {!settled && (
-          <div className="h-full shrink-0" style={{ width: '50%' }}>
+          <div className="absolute inset-0" inert={activeSection === 1}>
             <MobileHero onViewPortfolio={enterSite} onHire={hire} />
           </div>
         )}
         <div
           ref={pageRef}
           tabIndex={-1}
-          className="no-scrollbar h-full shrink-0 overflow-x-hidden overflow-y-auto overscroll-y-contain outline-none [container-type:inline-size]"
-          style={{ width: settled ? '100%' : '50%' }}
+          className="no-scrollbar absolute inset-0 overflow-x-hidden overflow-y-auto overscroll-y-contain outline-none motion-safe:scroll-smooth [container-type:inline-size]"
+          inert={activeSection === 0}
+          // Dropped once shown: a filter would upset the glass blurs inside
+          style={
+            settled
+              ? undefined
+              : {
+                  opacity: activeSection,
+                  filter: activeSection ? 'blur(0px)' : 'blur(18px)',
+                  pointerEvents: activeSection ? undefined : 'none',
+                  transition: 'opacity 800ms ease, filter 800ms ease',
+                }
+          }
+          onTransitionEnd={(e) => {
+            if (e.target === e.currentTarget && e.propertyName === 'opacity') setSettled(true)
+          }}
         >
           <MobilePortfolio active={activeSection === 1} />
-          {/* Band, proof and honest are the original desktop sections (they scale
-              to the screen width); only the plate list is phone-specific. */}
-          <div className="intro-stage">
-            <PerfectFitBand />
-            <ProofSection />
-            <HonestSection />
+          <div className="m-stage">
+            <MobileBand />
+            <MobileProof />
+            <MobileHonest />
             <MobilePlate />
           </div>
           <MobileWorks />

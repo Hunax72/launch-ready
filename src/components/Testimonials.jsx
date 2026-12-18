@@ -133,7 +133,7 @@ export default function Testimonials({ shown = true }) {
               '--turn': `${card.turn}deg`,
               // Fits the longest quote (Chad's) with no room to spare; the rest
               // match it, their tags kept at the bottom.
-              minHeight: u(398),
+              minHeight: u(420),
               padding: `${u(32)} ${u(46)} ${u(26)}`,
               borderRadius: u(16),
             }}
@@ -161,7 +161,7 @@ export default function Testimonials({ shown = true }) {
                 ★★★★★
               </span>
             </div>
-            <blockquote style={{ marginTop: u(20), fontSize: u(19), lineHeight: 1.42, letterSpacing: '-0.01em' }}>
+            <blockquote style={{ marginTop: u(20), fontSize: u(20), lineHeight: 1.42, letterSpacing: '-0.01em' }}>
               {card.quote}
             </blockquote>
             <ul className="mt-auto flex flex-wrap" style={{ gap: u(8), paddingTop: u(14) }} aria-label="Services">

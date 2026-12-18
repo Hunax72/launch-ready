@@ -10,7 +10,6 @@ import ana from '../assets/testimonials/Ana James.webp'
 // Client testimonials, shared by the desktop and phone layouts.
 // TODO(copy): the avatars are small stand-ins cropped from the mock-up; swap in
 // the real photos (square, at least 200px) in src/assets/testimonials/.
-// Peter Ellis's role is still the mock-up's "Lorem ipsum".
 
 export const TESTIMONIALS = [
   {
@@ -23,7 +22,7 @@ export const TESTIMONIALS = [
   },
   {
     name: 'Peter Ellis',
-    role: 'Lorem ipsum',
+    role: 'Finance Broker Business Mentor',
     avatar: peter,
     quote:
       'Jenesia was an absolute delight to work with. Her ability to communicate, quality of work and attention to detail was brilliant. She successfully helped me complete my Kajabi pages. Thanks Jen.',

@@ -26,15 +26,24 @@ const BLEND = 0.2
 // loop-light-seamless.mp4 is "…Red Bg Loop-1(2).mp4" with its last 0.6s
 // motion-warped back into its first frame, easing to a stop, so it only ever
 // plays forward and repeats with a plain cut. Rebuild it if that clip changes.
+// The video frame. She's framed large on the right: her head just under the
+// top of the screen and her face about 80% of the way across, whatever the
+// screen's shape, with the frame always covering it. (`0.162` and `0.738` are
+// where the top of her head and her face sit within the frame.)
+const FRAME_W = 'max(222.2vh, 100cqw)'
+const FRAME_H = `calc(${FRAME_W} * 0.5625)`
+const FRAME_LEFT = `clamp(100cqw - ${FRAME_W}, 80.7cqw - ${FRAME_W} * 0.738, 0px)`
+const FRAME_TOP = `calc(1.9vh - ${FRAME_H} * 0.162)`
+const INTRO_BOX = { width: FRAME_W, height: FRAME_H, left: FRAME_LEFT, top: FRAME_TOP }
 // The loop clip is the intro with its left 296 of 3840 px cropped off, so it's
 // drawn at the intro's size and lined up with its right edge. (Numbers are on a
 // 3840 × 2160 frame; the files themselves can be any size.)
-const VS = 'max(100cqw / 3840, 100vh / 2160)'
+const VS = `${FRAME_W} / 3840`
 const LOOP_BOX = {
   width: `calc(3544 * ${VS})`,
-  height: `calc(2160 * ${VS})`,
-  left: `calc(50% - 1920 * ${VS} + 296 * ${VS})`,
-  top: `calc(50% - 1080 * ${VS})`,
+  height: FRAME_H,
+  left: `calc(${FRAME_LEFT} + 296 * ${VS})`,
+  top: FRAME_TOP,
   // Feather the left edge into the intro frame underneath, so no line shows.
   maskImage: `linear-gradient(to right, transparent, #000 calc(420 * ${VS}))`,
 }
@@ -45,10 +54,10 @@ const PARALLAX_VIDEO = 0.5
 const PARALLAX_COPY = 0.25
 const PARALLAX_FADE = 1.5
 
-// Resting angle of the copy (turned slightly away on the right), the much
+// Resting angle of the copy (flat, as in the design), the much
 // steeper angle it swings in from when it first appears, and how far the
 // cursor can push it either way. Degrees.
-const TILT_REST = { x: 0, y: 8 }
+const TILT_REST = { x: 0, y: 0 }
 const TILT_ENTRY = { x: 14, y: 42 }
 const TILT_RANGE = { x: 10, y: 12 }
 const TILT_ENTRY_MS = 2200
@@ -264,7 +273,7 @@ export default function PortfolioSection({ active }) {
     <section
       ref={sectionRef}
       id="portfolio"
-      className="relative h-screen w-full overflow-hidden bg-[#222]"
+      className="portfolio-section relative h-dvh w-full overflow-hidden bg-[#222]"
       style={{ '--u': 'min(100cqw / 1920, 100vh / 1080)' }}
       onMouseMove={handleTiltMove}
       onMouseLeave={handleTiltLeave}
@@ -286,29 +295,15 @@ export default function PortfolioSection({ active }) {
           preload={active || i === 0 ? 'auto' : 'none'}
           onEnded={() => handleEnded(i)}
           onError={showAll}
-          className={i === 0 ? 'absolute inset-0 h-full w-full object-cover' : 'absolute max-w-none object-fill'}
+          className="absolute max-w-none object-fill"
           style={{
-            ...(i === 0 ? null : LOOP_BOX),
+            ...(i === 0 ? INTRO_BOX : LOOP_BOX),
             opacity: i === 0 ? 1 : 0,
             zIndex: i === 0 ? 1 : 0,
           }}
         />
       ))}
       </div>
-
-      {/* Role tagline — pinned to the viewport top-left */}
-      <p
-        className="pointer-events-none absolute z-10 leading-none whitespace-nowrap text-sm"
-        style={{
-          left: u(36),
-          top: u(38),
-          letterSpacing: '-0.045em',
-          color: INK,
-          ...reveal(0),
-        }}
-      >
-        Funnel Builder &middot; AI Creatives Designer
-      </p>
 
       {/* 1920 × 1080 artboard for the copy */}
       <div
@@ -333,37 +328,36 @@ export default function PortfolioSection({ active }) {
           >
             <span
               className="absolute block"
-              style={{ left: u(121), top: u(276), fontSize: u(53), letterSpacing: TIGHT, ...reveal(1) }}
+              style={{ left: u(88), top: u(183), fontSize: u(60), letterSpacing: TIGHT, ...reveal(1) }}
             >
               I make getting your offer
             </span>
             <span
               className="absolute block"
-              style={{ left: u(119), top: u(332), fontSize: u(52), letterSpacing: TIGHT, ...reveal(2) }}
+              style={{ left: u(86), top: u(247), fontSize: u(59), letterSpacing: TIGHT, ...reveal(2) }}
             >
-              <Bold size={79}>launch-ready</Bold> a whole
+              <Bold size={101.5}>Launch-Ready</Bold> a whole
             </span>
             <span
               className="absolute block"
-              style={{ left: u(119), top: u(418), fontSize: u(52), letterSpacing: TIGHT, ...reveal(3) }}
+              style={{ left: u(86), top: u(340), fontSize: u(59), letterSpacing: TIGHT, ...reveal(3) }}
             >
-              <Bold size={79}>lot easier</Bold> and the
+              <Bold size={89}>lot easier</Bold> and the
             </span>
             <span
               className="absolute block"
-              style={{ left: u(119), top: u(503), fontSize: u(52), letterSpacing: TIGHT, ...reveal(4) }}
+              style={{ left: u(86), top: u(435), fontSize: u(59), letterSpacing: TIGHT, ...reveal(4) }}
             >
-              <Bold size={79}>spotlight it deserves</Bold>
-              <span aria-hidden="true" className="dot-square" style={{ fontSize: u(79) }} />
+              <Bold size={103.5}>Spotlight it Deserves</Bold>
             </span>
           </h2>
 
           <p
             className="absolute whitespace-nowrap"
             style={{
-              left: u(119),
-              top: u(630),
-              fontSize: u(30),
+              left: u(87),
+              top: u(585),
+              fontSize: u(33.6),
               lineHeight: 1,
               letterSpacing: '-0.042em',
               color: INK,
@@ -373,24 +367,24 @@ export default function PortfolioSection({ active }) {
             <strong className="font-bold">Done-for-you</strong> funnel and sales
             page for
             <br />
-            your courses, programs, and digital services.
+            your courses, programs, and services.
           </p>
 
           <div className="absolute inset-0" style={reveal(6)}>
             <a
               ref={hireRef}
               href="#contact"
-              className="cta-ring absolute inline-flex items-center justify-center font-extrabold whitespace-nowrap text-white uppercase transition-[background-color] duration-200 hover:bg-brand-red-dark"
+              className="absolute inline-flex items-center justify-center font-extrabold whitespace-nowrap text-white uppercase transition-[background-color] duration-200 hover:bg-brand-red-dark"
               style={{
-                left: u(119),
-                top: u(735),
-                width: u(381),
-                height: u(71),
-                borderRadius: u(11),
-                paddingLeft: u(13),
+                left: u(86),
+                top: u(696),
+                width: u(426),
+                height: u(79),
+                borderRadius: u(13),
+                paddingLeft: u(12),
                 paddingBottom: u(4),
                 gap: u(8),
-                fontSize: u(26),
+                fontSize: u(29.4),
                 letterSpacing: '-0.02em',
                 backgroundColor: RED,
                 boxShadow: `0 ${u(10)} ${u(30)} rgba(0,0,0,0.14)`,
@@ -405,14 +399,14 @@ export default function PortfolioSection({ active }) {
               href="#work"
               className="group absolute inline-flex items-center font-extrabold whitespace-nowrap uppercase"
               style={{
-                left: u(549),
-                top: u(755),
-                width: u(310),
+                left: u(564),
+                top: u(721),
+                width: u(346),
                 paddingLeft: u(2),
-                paddingBottom: u(12),
-                borderBottom: `${u(3)} solid ${INK}`,
+                paddingBottom: u(14),
+                borderBottom: `${u(1.5)} solid ${INK}`,
                 gap: u(8),
-                fontSize: u(27.5),
+                fontSize: u(29.4),
                 lineHeight: 1,
                 letterSpacing: '-0.035em',
                 color: INK,
@@ -424,8 +418,16 @@ export default function PortfolioSection({ active }) {
           </div>
         </div>
 
-        {/* Same gray as the band below, so the signature flows into it */}
-        <Signature signed={signed} left={690} top={960} u={u} color="#222222" />
+      </div>
+
+      {/* The signature, on its own artboard pinned to the bottom edge, so it
+          runs off the section whatever the screen's shape. Same gray as the
+          band below, so it flows into it. */}
+      <div
+        className="pointer-events-none absolute bottom-0 left-1/2 z-10 -translate-x-1/2"
+        style={{ width: u(1920), height: u(1080) }}
+      >
+        <Signature signed={signed} left={657} top={851} u={(n) => u(n * 1.105)} color="#222222" />
       </div>
     </section>
   )

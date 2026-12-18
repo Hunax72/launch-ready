@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import introVideo from '../assets/Jenesia Red - Rebranding(1) Red Bg Intro-2.mp4'
 import loopVideo from '../assets/loop-light-seamless.mp4'
+import Signature from '../components/Signature'
 import { m } from './units'
 
 /*
@@ -8,13 +9,14 @@ import { m } from './units'
  * plays once, then the seamless loop clip takes over) with the copy over it.
  *
  * The video is 16:9 and she sits in its right third, so on a portrait screen
- * it's shown at about two-thirds of the screen's height, shifted so she's in
- * view, bottom-aligned; its dark top edge melts into the section colour and
- * the copy sits in the space above her. The playback logic is the same as
- * PortfolioSection's (see there for why the loop is two clips swapped).
+ * it's drawn large and shifted so she fills the top, centred; the copy sits
+ * along the bottom over a shade, with the desktop's signature running off the
+ * edge. The playback logic is the same as PortfolioSection's (see there for why
+ * the loop is two clips swapped).
  */
 
-const REVEAL_AT = 1 // second of the intro at which the copy fades in
+const REVEAL_AT = 0.4 // second of the intro at which the copy fades in
+const SIGN_AT = 2.6 // second at which the signature writes itself in
 const BLEND = 0.2 // seconds of blend from the intro into the loop
 
 // The loop clip is the intro with its left 296 of 3840 px cropped off.
@@ -22,7 +24,18 @@ const LOOP_LEFT = (296 / 3840) * 100
 const LOOP_WIDTH = (3544 / 3840) * 100
 const LOOP_FEATHER = (420 / 3544) * 100
 
-const RED = '#d72638'
+const RED = '#e3293d'
+
+// She moves across the video during the intro, so the crop follows her:
+// [second, where her middle is across the frame]. It ends where the loop is.
+const PAN = [[0, 0.52], [2, 0.53], [2.2, 0.65], [2.4, 0.73], [2.6, 0.752]]
+const panAt = (t) => {
+  const next = PAN.findIndex(([second]) => second > t)
+  if (next < 1) return PAN[PAN.length - 1][1]
+  const [t0, x0] = PAN[next - 1]
+  const [t1, x1] = PAN[next]
+  return x0 + ((x1 - x0) * (t - t0)) / (t1 - t0)
+}
 const TIGHT = '-0.065em'
 
 export default function MobilePortfolio({ active }) {
@@ -33,7 +46,9 @@ export default function MobilePortfolio({ active }) {
   const onScreen = useRef(false)
   const resumeWatch = useRef(() => {})
   const sectionRef = useRef(null)
+  const frameRef = useRef(null)
   const [revealed, setRevealed] = useState(false)
+  const [signed, setSigned] = useState(false)
 
   const handoff = useCallback((nextIdx) => {
     if (switching.current) return
@@ -55,7 +70,9 @@ export default function MobilePortfolio({ active }) {
         if (prev !== videos.current[0]) prev.style.zIndex = '2'
         next.style.opacity = '1'
         current.current = nextIdx
+        frameRef.current.style.setProperty('--cx', panAt(Infinity))
         setRevealed(true)
+        setSigned(true)
         setTimeout(() => {
           prev.pause()
           if (prev !== videos.current[0]) {
@@ -77,7 +94,17 @@ export default function MobilePortfolio({ active }) {
     started.current = true
     current.current = 0
     first.currentTime = 0
-    first.play().catch(() => setRevealed(true))
+    // If this runs again (e.g. a live reload), take the loop clips off the top
+    for (const v of videos.current.slice(1)) {
+      v.pause()
+      v.style.opacity = '0'
+      v.style.zIndex = '0'
+    }
+    frameRef.current.style.setProperty('--cx', panAt(0))
+    first.play().catch(() => {
+      setRevealed(true)
+      setSigned(true)
+    })
 
     let raf = 0
     const watch = () => {
@@ -86,7 +113,12 @@ export default function MobilePortfolio({ active }) {
         return
       }
       const v = videos.current[current.current]
-      if (current.current === 0 && v.currentTime >= REVEAL_AT) setRevealed(true)
+      // Set for every clip, so the crop can't be left at an intro position
+      frameRef.current.style.setProperty('--cx', panAt(current.current === 0 ? v.currentTime : Infinity))
+      if (current.current === 0) {
+        if (v.currentTime >= REVEAL_AT) setRevealed(true)
+        if (v.currentTime >= SIGN_AT) setSigned(true)
+      }
       const lead = current.current === 0 ? BLEND : 1 / 60
       if (v && v.duration && v.currentTime >= v.duration - lead) {
         handoff(current.current === 1 ? 2 : 1)
@@ -139,31 +171,35 @@ export default function MobilePortfolio({ active }) {
   const reveal = (step) => ({
     opacity: revealed ? 1 : 0,
     transform: revealed ? 'translateY(0)' : `translateY(${m(16)})`,
-    transition: 'opacity 700ms ease-out, transform 700ms cubic-bezier(0.2, 0.8, 0.2, 1)',
-    transitionDelay: revealed ? `${step * 110}ms` : '0ms',
+    transition: 'opacity 600ms ease-out, transform 650ms cubic-bezier(0.2, 0.8, 0.2, 1)',
+    transitionDelay: revealed ? `${step * 75}ms` : '0ms',
   })
 
   return (
     <section
       ref={sectionRef}
       id="portfolio"
-      className="mobile-root mobile-hero relative h-full w-full overflow-hidden bg-[#2b0a0a] text-white"
-      // The frame is as tall as fits under the copy (whose bottom is at ~374 m),
-      // with her head just below it; and never narrower than the screen.
+      className="mobile-root mobile-hero relative h-full w-full overflow-hidden text-white"
       style={{
-        '--fh': 'min(66dvh, (100dvh - var(--m) * 374) / 0.83)',
+        backgroundColor: '#8c1b1f',
+        // The video frame: big enough to cover the width with her in the middle
+        '--fh': 'max(80dvh, 115vw)',
         '--fw': 'calc(var(--fh) * 16 / 9)',
       }}
     >
-      {/* The video frame, bottom-aligned, with her at about 58% across the screen */}
+      {/* The video frame. In it, the top of her head is 16% down and her middle
+          75% across (`--cx`, less during the intro): that puts her head near
+          the top, centred. */}
       <div
-        className="absolute bottom-0"
+        ref={frameRef}
+        className="absolute"
         style={{
           width: 'var(--fw)',
           height: 'var(--fh)',
-          left: 'clamp(calc(100% - var(--fw)), calc(58% - 0.75 * var(--fw)), 0px)',
-          maskImage: 'linear-gradient(to bottom, transparent 0, #000 22%)',
-          WebkitMaskImage: 'linear-gradient(to bottom, transparent 0, #000 22%)',
+          left: 'calc(50% - var(--cx, 0.752) * var(--fw))',
+          top: 'calc(7% - 0.162 * var(--fh))',
+          maskImage: 'linear-gradient(to bottom, #000 78%, transparent)',
+          WebkitMaskImage: 'linear-gradient(to bottom, #000 78%, transparent)',
         }}
       >
         {[introVideo, loopVideo, loopVideo].map((src, i) => (
@@ -196,53 +232,56 @@ export default function MobilePortfolio({ active }) {
           />
         ))}
       </div>
-      {/* Melts the bottom into the dark band that follows */}
+      {/* Shade behind the copy, lifting back to red under the signature */}
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-x-0 bottom-0 z-[4]"
-        style={{ height: m(70), background: 'linear-gradient(to bottom, transparent, #222)' }}
+        style={{
+          height: m(480),
+          background:
+            'linear-gradient(to bottom, transparent, rgb(44 6 9 / 0.72) 28%, rgb(44 6 9 / 0.93) 48%, rgb(58 8 12 / 0.95) 76%, #8c1b1f 97%)',
+        }}
       />
 
-      <p
-        className="pointer-events-none absolute z-10 leading-none whitespace-nowrap"
-        style={{ left: m(18), top: m(24), fontSize: m(9.5), letterSpacing: '-0.03em', ...reveal(0) }}
+      <div
+        className="absolute inset-x-0 z-10"
+        style={{
+          bottom: `calc(${m(82)} + env(safe-area-inset-bottom, 0px))`,
+          paddingInline: m(22),
+          textShadow: '0 2px 16px rgba(18, 3, 5, 0.55)',
+        }}
       >
-        Funnel Builder &middot; AI Creatives Designer
-      </p>
-
-      <div className="absolute inset-x-0 z-10" style={{ top: m(66), paddingInline: m(22) }}>
-        <h2 className="leading-none font-normal" style={{ letterSpacing: TIGHT }}>
-          <span className="block" style={{ fontSize: m(19), ...reveal(1) }}>
+        <h2 className="leading-none font-normal whitespace-nowrap" style={{ fontSize: m(22), letterSpacing: TIGHT }}>
+          <span className="block" style={reveal(1)}>
             I make getting your offer
           </span>
-          <span className="block" style={{ fontSize: m(19), marginTop: m(3), ...reveal(2) }}>
-            <Bold>launch-ready</Bold> a whole
+          <span className="block" style={{ marginTop: m(5), ...reveal(2) }}>
+            <Bold size={m(37)}>Launch-Ready</Bold> a whole
           </span>
-          <span className="block" style={{ fontSize: m(19), marginTop: m(5), ...reveal(3) }}>
-            <Bold>lot easier</Bold> and the
+          <span className="block" style={{ marginTop: m(1), ...reveal(3) }}>
+            <Bold size={m(33)}>lot easier</Bold> and the
           </span>
-          <span className="block" style={{ fontSize: m(19), marginTop: m(5), ...reveal(4) }}>
-            <Bold>spotlight it deserves</Bold>
-            <span aria-hidden="true" className="dot-square" style={{ fontSize: m(29) }} />
+          <span className="block" style={{ marginTop: m(3), ...reveal(4) }}>
+            <Bold size={m(37)}>Spotlight it Deserves</Bold>
           </span>
         </h2>
 
-        <p style={{ marginTop: m(18), fontSize: m(12), lineHeight: 1.08, letterSpacing: '-0.035em', ...reveal(5) }}>
+        <p style={{ marginTop: m(14), fontSize: m(14.5), lineHeight: 1.15, letterSpacing: '-0.04em', ...reveal(5) }}>
           <strong className="font-bold">Done-for-you</strong> funnel and sales page for
-          your courses, programs, and digital services.
+          <br />
+          your courses, programs, and services.
         </p>
 
-        <div className="flex items-center" style={{ marginTop: m(20), gap: m(20), ...reveal(6) }}>
+        <div className="flex flex-wrap items-center" style={{ marginTop: m(20), rowGap: m(12), columnGap: m(18), ...reveal(6) }}>
           <a
             href="#contact"
-            className="cta-ring inline-flex shrink-0 items-center justify-center font-extrabold whitespace-nowrap text-white uppercase active:brightness-90"
+            className="inline-flex shrink-0 items-center justify-center font-extrabold whitespace-nowrap text-white uppercase active:brightness-90"
             style={{
-              '--u': m(1.4),
-              height: m(39),
-              paddingInline: m(16),
+              height: m(46),
+              paddingInline: m(20),
               borderRadius: m(9),
               gap: m(6),
-              fontSize: m(11),
+              fontSize: m(14),
               letterSpacing: '-0.02em',
               backgroundColor: RED,
               boxShadow: `0 ${m(8)} ${m(22)} rgba(0,0,0,0.3)`,
@@ -256,9 +295,9 @@ export default function MobilePortfolio({ active }) {
             className="inline-flex items-center font-extrabold whitespace-nowrap uppercase"
             style={{
               gap: m(5),
-              paddingBottom: m(4),
-              borderBottom: `${m(2)} solid #fff`,
-              fontSize: m(10),
+              paddingBlock: m(7),
+              borderBottom: `${m(1)} solid #fff`,
+              fontSize: m(14),
               lineHeight: 1,
               letterSpacing: '-0.035em',
             }}
@@ -268,13 +307,22 @@ export default function MobilePortfolio({ active }) {
           </a>
         </div>
       </div>
+
+      {/* The signature, running off the bottom edge as on desktop */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute left-1/2 z-10 -translate-x-1/2"
+        style={{ bottom: m(-72 * 0.46), width: m(572 * 0.46), height: m(252 * 0.46) }}
+      >
+        <Signature signed={signed} left={24} top={52} u={(n) => `calc(${n} * ${m(0.46)})`} color="#222222" />
+      </div>
     </section>
   )
 }
 
-function Bold({ children }) {
+function Bold({ size, children }) {
   return (
-    <span className="font-extrabold" style={{ fontSize: '1.5em', color: RED, letterSpacing: '-0.06em' }}>
+    <span className="font-extrabold" style={{ fontSize: size, color: RED, letterSpacing: '-0.06em' }}>
       {children}
     </span>
   )

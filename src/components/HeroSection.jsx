@@ -43,7 +43,7 @@ const WATERMARK_TEXTURE = `url("data:image/svg+xml,${encodeURIComponent(
   </svg>`,
 )}")`
 
-export default function HeroSection({ onViewPortfolio }) {
+export default function HeroSection({ onViewPortfolio, onHire }) {
   const [portraitFailed, setPortraitFailed] = useState(false)
   // Everything blurs in together, once the portrait has loaded (or after a
   // short wait, so a slow connection doesn't hold the page back).
@@ -129,7 +129,7 @@ export default function HeroSection({ onViewPortfolio }) {
   return (
     <section
       id="hero"
-      className="relative h-screen w-screen shrink-0 overflow-hidden bg-white"
+      className="relative h-dvh w-screen shrink-0 overflow-hidden bg-white"
       data-ready={ready || undefined}
       style={{ '--u': 'min(100vw / 1920, 100vh / 1080)' }}
       onMouseMove={handleTiltMove}
@@ -308,6 +308,14 @@ export default function HeroSection({ onViewPortfolio }) {
         <a
           ref={hireRef}
           href="#contact"
+          onClick={
+            onHire
+              ? (e) => {
+                  e.preventDefault()
+                  onHire()
+                }
+              : undefined
+          }
           {...ctaHandlers}
           className="hero-fade cta-ring absolute inline-flex items-center justify-center bg-brand-red font-extrabold whitespace-nowrap text-white uppercase transition-[background-color] duration-200 hover:bg-brand-red-dark"
           style={{
@@ -319,7 +327,7 @@ export default function HeroSection({ onViewPortfolio }) {
             borderRadius: u(14),
             // Inter's capitals sit high in the line; this centres them.
             paddingTop: u(4.5),
-            fontSize: u(27),
+            fontSize: u(26),
             letterSpacing: '-0.02em',
             boxShadow: `0 ${u(8)} ${u(30)} rgba(0,0,0,0.12)`,
           }}
@@ -342,7 +350,7 @@ export default function HeroSection({ onViewPortfolio }) {
             borderWidth: u(3),
             borderRadius: u(14),
             paddingBottom: u(5),
-            fontSize: u(27),
+            fontSize: u(26),
             letterSpacing: '-0.025em',
             gap: u(8),
             boxShadow: `0 ${u(8)} ${u(30)} rgba(0,0,0,0.08)`,

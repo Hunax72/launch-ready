@@ -180,7 +180,7 @@ export default function ProofSection() {
           {/* Avatars + 100+ badge (one picture; its circles are u(39) tall) */}
           <img src={proofRow} alt="100+ creators helped" className="block" style={{ height: u(48.4), marginLeft: u(-2) }} />
 
-          <p style={{ marginTop: u(24), fontSize: u(22.5), lineHeight: 1.26, letterSpacing: '-0.03em' }}>
+          <p style={{ marginTop: u(24), fontSize: u(20), lineHeight: 1.26, letterSpacing: '-0.03em' }}>
             Now you just need to plug into the exact landing page<br />
             system I&rsquo;ve used to help 100+ creators sell their offers,<br />
             consistently and confidently.

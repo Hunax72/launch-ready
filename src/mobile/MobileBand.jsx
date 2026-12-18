@@ -39,12 +39,12 @@ export default function MobileBand() {
       id="perfect-fit"
       data-in={inView || undefined}
       className="mobile-root relative w-full overflow-hidden text-white"
-      style={{ '--u': 'var(--m)', padding: `${m(54)} ${m(22)} ${m(46)}` }}
+      style={{ '--u': 'var(--m)', padding: `${m(72)} ${m(22)} ${m(46)}` }}
     >
       <h2 className="font-normal">
         <span
           className="band-write font-bestie block leading-none whitespace-nowrap text-brand-red"
-          style={{ fontSize: m(37), ...delay(0) }}
+          style={{ fontSize: 'var(--fs-title)', ...delay(0) }}
         >
           Launch Ready!
         </span>
@@ -57,7 +57,7 @@ export default function MobileBand() {
       </h2>
       <p
         className="band-in leading-tight font-semibold text-white/55"
-        style={{ marginTop: m(12), fontSize: m(11), letterSpacing: '-0.03em', ...delay(650) }}
+        style={{ marginTop: m(12), fontSize: 'var(--fs-caption)', letterSpacing: '-0.03em', ...delay(650) }}
       >
         If you&rsquo;re ready to launch your offer, this is your next step
       </p>
@@ -70,7 +70,7 @@ export default function MobileBand() {
       >
         <div
           className="band-box relative"
-          style={{ height: m(112), borderRadius: m(14), ...delay(300) }}
+          style={{ minHeight: m(116), borderRadius: m(14), ...delay(300) }}
           aria-live="polite"
         >
           {STATEMENTS.map((text, i) => (
@@ -79,9 +79,9 @@ export default function MobileBand() {
               aria-hidden={i !== index}
               className="absolute inset-0 m-auto flex items-center justify-center text-center font-medium"
               style={{
-                width: '84%',
-                fontSize: m(18.5),
-                lineHeight: 1.02,
+                width: '86%',
+                fontSize: 'var(--fs-h3)',
+                lineHeight: 1.08,
                 letterSpacing: '-0.03em',
                 ...(i === index
                   ? {

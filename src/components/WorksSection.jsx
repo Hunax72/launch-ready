@@ -357,7 +357,7 @@ export default function WorksSection() {
           <h2 id="work-heading" className="works-title relative inline-block leading-[0.93] font-black tracking-[-0.07em] uppercase">
             <span
               aria-hidden="true"
-              className="font-smooth absolute top-[0.4em] left-[-0.87em] -z-1 origin-left [transform:rotate(-13deg)_scaleX(0.72)] text-[length:0.68em] leading-none font-normal tracking-normal whitespace-nowrap text-[#ca8c94] normal-case"
+              className="font-smooth absolute top-[0.4em] left-[-0.87em] -z-1 origin-left [transform:rotate(-13deg)_scaleX(0.72)] text-[length:var(--fs-accent)] leading-none font-normal tracking-normal whitespace-nowrap text-[#ca8c94] normal-case"
             >take a Look</span>
             Case<br />Studies<span aria-hidden="true" className="dot-square text-brand-red-dark" />
           </h2>
@@ -430,12 +430,12 @@ export default function WorksSection() {
                 <h2
                   id="testimonials-heading"
                   className="relative isolate inline-block font-black uppercase"
-                  style={{ fontSize: u(92), lineHeight: 1, letterSpacing: '-0.07em' }}
+                  style={{ fontSize: 'var(--fs-title)', lineHeight: 1, letterSpacing: '-0.07em' }}
                 >
                   <span
                     aria-hidden="true"
                     className="font-smooth absolute -z-10 font-normal normal-case tracking-normal"
-                    style={{ left: u(-124), top: u(-29), fontSize: u(62), color: '#c77f87', transform: 'rotate(-11deg)' }}
+                    style={{ left: u(-124), top: u(-29), fontSize: 'var(--fs-accent)', color: '#c77f87', transform: 'rotate(-11deg)' }}
                   >
                     testimonials
                   </span>
@@ -443,7 +443,7 @@ export default function WorksSection() {
                   <br />
                   my word for it<span aria-hidden="true" className="dot-square text-brand-red-dark" />
                 </h2>
-                <p style={{ marginTop: u(32), fontSize: u(30), lineHeight: 1.03, letterSpacing: '-0.045em' }}>
+                <p style={{ marginTop: u(32), fontSize: 'var(--fs-lead)', lineHeight: 1.03, letterSpacing: '-0.045em' }}>
                   These are people who were once looking for the same things you are.
                   <br />
                   Take a look at what they have to say.

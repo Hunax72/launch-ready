@@ -5,9 +5,8 @@ import FireCanvas from './FireCanvas'
 import useInView from '../hooks/useInView'
 import useMagnet from '../hooks/useMagnet'
 
-// Supply the owner's actual destinations without baking a guessed address into the site.
-const CONTACT_URL = import.meta.env.VITE_CONTACT_URL
-const CONSULTATION_URL = import.meta.env.VITE_CONSULTATION_URL
+const CONTACT_URL = 'https://api.leadconnectorhq.com/widget/booking/nz8NI6t9QtGbIHRUxngu'
+const CONSULTATION_URL = 'https://api.leadconnectorhq.com/widget/booking/Ks5zbhNm9rIxqTHmR2MU'
 const BUTTON_MAGNET = { padding: 100, strength: 8, stiffness: 170, damping: 16, tilt: 6 }
 
 // A small, fixed set of embers: only transform and opacity animate.
@@ -115,10 +114,9 @@ export default function ContactSection() {
         <div className="contact-actions">
           <a
             ref={hireRef}
-            href={CONTACT_URL || undefined}
-            role={CONTACT_URL ? undefined : 'link'}
-            tabIndex={0}
-            aria-disabled={!CONTACT_URL || undefined}
+            href={CONTACT_URL}
+            target="_blank"
+            rel="noreferrer"
             {...ctaHoverEvents}
             className="contact-button contact-primary cta-ring"
           >
@@ -127,10 +125,9 @@ export default function ContactSection() {
           </a>
           <a
             ref={consultationRef}
-            href={CONSULTATION_URL || undefined}
-            role={CONSULTATION_URL ? undefined : 'link'}
-            tabIndex={0}
-            aria-disabled={!CONSULTATION_URL || undefined}
+            href={CONSULTATION_URL}
+            target="_blank"
+            rel="noreferrer"
             {...ctaHoverEvents}
             className="contact-button contact-secondary"
           >
