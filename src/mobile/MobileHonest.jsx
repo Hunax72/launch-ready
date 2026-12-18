@@ -12,6 +12,8 @@ import cityBack from '../assets/cards section 3.5/back-city-of-love-card.webp'
 import petsBack from '../assets/cards section 3.5/back-lexy-card.webp'
 import useInView from '../hooks/useInView'
 import { m } from './units'
+import { bookCall, HIRE_URL } from '../booking'
+import { ALT } from '../seo/content'
 
 /*
  * Phone version of "Funnels Creatives" → "Know me Personally..." → "Let's be
@@ -31,43 +33,58 @@ const MOTHERHOOD_STORY =
 const PERSONAL_CARDS = [
   {
     image: yoga,
-    title: 'Yoga',
+    size: [984, 1065],
+    face: [54, 113],
+    title: 'Yoga', alt: ALT.cardYoga,
     detailTitle: 'Yoga Is My Happy Place',
-    description: 'A little movement, a little me-time.',
     story: "I absolutely love yoga! It's one of my favorite ways to slow down, move my body, clear my mind, and reconnect with myself. Between work, motherhood, and everything in between, yoga is my little reminder to pause, breathe, and find my balance.",
     back: yogaBack,
-    icon: 'M12 2a2.6 2.6 0 1 0 0 5.2A2.6 2.6 0 0 0 12 2ZM9 9h6l2.5 5 3 2-1.5 2-4-2.5-1.5-3v4l3.5 2a1.5 1.5 0 0 1-.7 2.8h-3.4l2-1.5h-5.8l2 1.5H7.7a1.5 1.5 0 0 1-.7-2.8l3.5-2v-4l-1.5 3-4 2.5-1.5-2 3-2L9 9Z',
     pos: { left: 10, topPct: '56%', width: 112, rotate: -11, front: false },
   },
   {
     image: biggestWhy,
-    title: 'My Biggest Why',
-    description: 'Mom first, dreamer always.',
+    size: [945, 1124],
+    face: [97, 173],
+    title: 'My Biggest Why', alt: ALT.cardWhy,
     story: MOTHERHOOD_STORY,
     back: whyBack,
-    icon: 'M12 2a4 4 0 1 0 0 8 4 4 0 0 0 0-8Zm0 9c-4.2 0-7 3.6-7 7.1C5 21 8.1 22 12 22s7-1 7-3.9c0-3.5-2.8-7.1-7-7.1Zm0 4c1.9-2 5 .3 2.8 2.7L12 20l-2.8-2.3C7 15.3 10.1 13 12 15Z',
     pos: { left: 14, topPct: '27%', width: 106, rotate: -8, front: false },
   },
   {
     image: travel,
-    title: 'City of Love',
-    description: 'A local with a love for good food.',
+    size: [1415, 1184],
+    face: [398, 231],
+    title: 'City of Love', alt: ALT.cardCity,
     story:
       "I'm from Iloilo City, the City of Love! But did you know it's also recognized as a UNESCO Creative City of Gastronomy? From La Paz Batchoy to Pancit Molo, this city has a food culture worth celebrating. If you're a foodie or planning to visit, I already have a few local favorites to share!",
     back: cityBack,
-    icon: 'M22 4.5c-.6-.9-2-.9-3-.5l-3.6 1.7-7.1-3.1-2.1 1 5.3 4-5.2 2.5-3.7-1.3L1 9.6l4 4.2 1.2.3 7-2.7-.8 7.8 2.2-1 2.9-8.5 3.3-1.8c1.5-.8 1.8-2.4 1.2-3.4Z',
     pos: { right: 8, topPct: '24%', width: 146, rotate: -5, front: true },
   },
   {
     image: pets,
-    title: 'Lexy & Katana',
-    description: 'My furry little sidekicks.',
+    size: [974, 1163],
+    face: [0, 210],
+    title: 'Lexy & Katana', alt: ALT.cardPets,
     story:
       "Meet Lexy, my half-Persian, half-British Shorthair kitty, and Katana, my adorable Shih Tzu! They're my little bundles of joy, professional attention-seekers, and sometimes the biggest distractions during work hours. Fellow fur parents, you get it!",
     back: petsBack,
-    icon: 'M12 11c-2.9 0-3 2.7-5.1 4.3-2.6 2-.8 5.2 1.6 5.2 1.4 0 2.1-.8 3.5-.8s2.1.8 3.5.8c2.4 0 4.2-3.2 1.6-5.2C15 13.7 14.9 11 12 11ZM3 7c1.2-.6 2.7.3 3.4 1.8.8 1.6.5 3.2-.7 3.8s-2.7-.2-3.5-1.8C1.5 9.2 1.8 7.6 3 7Zm5.7-4c1.3-.2 2.5 1.1 2.8 2.9.3 1.8-.4 3.4-1.7 3.6C8.5 9.7 7.2 8.4 7 6.6 6.7 4.8 7.4 3.2 8.7 3Zm6.6 0c1.3.2 2 1.8 1.7 3.6-.2 1.8-1.5 3.1-2.8 2.9-1.3-.2-2-1.8-1.7-3.6.3-1.8 1.5-3.1 2.8-2.9ZM21 7c1.2.6 1.5 2.2.8 3.8-.8 1.6-2.3 2.4-3.5 1.8s-1.5-2.2-.7-3.8C18.3 7.3 19.8 6.4 21 7Z',
     pos: { right: 10, topPct: '57%', width: 110, rotate: 12, front: false },
   },
+]
+
+// Tapping a card does what clicking it does on desktop (see HonestSection): the
+// view pushes into the card while the rest blurs and the portrait grows less,
+// like something farther away; then the card turns over to its story.
+// The white face inside each card picture, in the picture's own pixels (every
+// card has the same size; `face` above is its top-left corner).
+const FACE = { w: 842, h: 948 }
+const ZOOM_CARD_HEIGHT = 0.68
+const ZOOM_MAX = 4
+const PORTRAIT_DEPTH = 0.82
+// Where a face's middle is, as fractions of its card picture.
+const faceCentre = (card, width, height) => [
+  (card.face[0] + FACE.w / 2) / width,
+  (card.face[1] + FACE.h / 2) / height,
 ]
 
 const clamp01 = (v) => Math.min(1, Math.max(0, v))
@@ -118,9 +135,9 @@ function IntroScene() {
   return (
     <div>
       <Reveal rise className="relative" style={{ height: m(252) }}>
-        <img
+        <img loading="lazy" decoding="async"
           src={portraitBig}
-          alt="Portrait of Jenesia Red"
+          alt={ALT.thoughtful}
           className="pointer-events-none absolute max-w-none select-none"
           style={{
             width: m(430),
@@ -181,7 +198,10 @@ function IntroScene() {
 
       <div className="flex justify-center" style={{ marginTop: m(28) }}>
         <a
-          href="#contact"
+          href={HIRE_URL}
+          target="_blank"
+          rel="noreferrer"
+          onClick={bookCall}
           className="cta-ring inline-flex items-center justify-center bg-brand-red font-extrabold whitespace-nowrap text-white uppercase"
           style={{
             '--u': m(1.15),
@@ -206,9 +226,14 @@ function IntroScene() {
 
 /* 2 & 3 ─ "Know me Personally..." morphing into "Let's be honest..." */
 function KnowAndHonest() {
-  const [open, setOpen] = useState(null)
-  const card = PERSONAL_CARDS.find((c) => c.title === open)
-  const closeRef = useRef(null)
+  // The card the view is zoomed into, and the last one it was (its story stays
+  // rendered while it flips back).
+  const [zoomed, setZoomed] = useState(null)
+  const [last, setLast] = useState(null)
+  const card = PERSONAL_CARDS.find((c) => c.title === last)
+  const cameraRef = useRef(null)
+  const zoomedButton = useRef(null)
+  const scrollWait = useRef(0)
   const wrapRef = useRef(null)
   const stageRef = useRef(null)
   const glowRef = useRef(null)
@@ -223,13 +248,99 @@ function KnowAndHonest() {
   const honestSignRef = useRef(null)
   const cardPhotoRef = useRef(null)
 
+  const scrollerOf = () => {
+    let el = wrapRef.current.parentElement
+    while (el && !/(auto|scroll)/.test(getComputedStyle(el).overflowY)) el = el.parentElement
+    return el ?? document.documentElement
+  }
+
+  const openCard = (title, button) => {
+    const stage = stageRef.current
+    const scroller = scrollerOf()
+    // Not mid-zoom: the card's position would be measured wrong.
+    if (cameraRef.current.getAnimations().some((a) => a.transitionProperty === 'scale')) return
+    zoomedButton.current = button
+    const offset = () => stage.getBoundingClientRect().top - scroller.getBoundingClientRect().top
+    const show = () => {
+      setLast(title)
+      setZoomed(title)
+    }
+    if (offset() <= 1) return show()
+    // The scene isn't fully on screen yet: bring it there first.
+    cancelAnimationFrame(scrollWait.current)
+    scroller.scrollBy({ top: offset(), behavior: 'smooth' })
+    const wait = (frames) => {
+      if (offset() <= 1 || !frames) show()
+      else scrollWait.current = requestAnimationFrame(() => wait(frames - 1))
+    }
+    wait(90)
+  }
+  useEffect(() => () => cancelAnimationFrame(scrollWait.current), [])
+
   useEffect(() => {
-    if (!open) return
-    closeRef.current?.focus({ preventScroll: true })
-    const onKey = (e) => e.key === 'Escape' && setOpen(null)
+    if (!zoomed) return
+    const camera = cameraRef.current
+    const stage = stageRef.current
+    const portrait = portraitRef.current
+    const button = zoomedButton.current
+    const scroller = scrollerOf()
+    const picture = button.querySelector('img')
+    const data = PERSONAL_CARDS.find((c) => c.title === zoomed)
+    const [cx, cy] = faceCentre(data, picture.naturalWidth, picture.naturalHeight)
+    // The wrapper, not the button: the button is tilted until it's zoomed.
+    const box = button.closest('[data-card]').getBoundingClientRect()
+    const view = scroller.getBoundingClientRect()
+    const frame = stage.getBoundingClientRect()
+    const x = box.left + box.width * cx
+    const y = box.top + box.height * cy
+    const zoom = Math.min(
+      ZOOM_MAX,
+      (scroller.clientHeight * ZOOM_CARD_HEIGHT) / (box.height * (FACE.h / picture.naturalHeight)),
+      (scroller.clientWidth * 0.8) / (box.width * (FACE.w / picture.naturalWidth)),
+    )
+    const behind = portrait.getBoundingClientRect()
+
+    clearTimeout(Number(stage.dataset.unclip))
+    stage.style.overflow = 'clip' // the zoomed scene stays within the screen
+    camera.dataset.zoomed = ''
+    Object.assign(camera.style, {
+      transformOrigin: `${x - frame.left}px ${y - frame.top}px`,
+      translate: `${view.left + scroller.clientWidth / 2 - x}px ${view.top + scroller.clientHeight / 2 - y}px`,
+      scale: String(zoom),
+    })
+    Object.assign(portrait.style, {
+      transformOrigin: `${x - behind.left}px 100%`,
+      scale: String(PORTRAIT_DEPTH),
+    })
+
+    // Any tap, Escape, scrolling or resizing zooms back out.
+    const close = () => setZoomed(null)
+    const onClick = (event) => {
+      event.preventDefault()
+      event.stopPropagation()
+      close()
+    }
+    const onKey = (event) => event.key === 'Escape' && close()
+    // More than a few pixels: the tail of the scroll that brought the scene in
+    // (see openCard) mustn't close it.
+    const from = scroller.scrollTop
+    const onScroll = () => Math.abs(scroller.scrollTop - from) > 8 && close()
+    document.addEventListener('click', onClick, true)
     document.addEventListener('keydown', onKey)
-    return () => document.removeEventListener('keydown', onKey)
-  }, [open])
+    scroller.addEventListener('scroll', onScroll, { passive: true })
+    window.addEventListener('resize', close)
+    return () => {
+      document.removeEventListener('click', onClick, true)
+      document.removeEventListener('keydown', onKey)
+      scroller.removeEventListener('scroll', onScroll)
+      window.removeEventListener('resize', close)
+      delete camera.dataset.zoomed
+      Object.assign(camera.style, { translate: '', scale: '' })
+      portrait.style.scale = ''
+      // Once it has zoomed back out.
+      stage.dataset.unclip = String(setTimeout(() => { stage.style.overflow = '' }, 700))
+    }
+  }, [zoomed])
 
   // Drive the desktop-style panel shrink morph directly on DOM refs for 60fps scroll.
   // The original girl (portraitKnowMe) stays in the shrinking white box as its
@@ -387,7 +498,8 @@ function KnowAndHonest() {
     <div id="honest" style={{ marginTop: '-2px' }}>
       {/* Full-viewport sticky morph zone: Know me Personally -> Let's be honest (all desktop copy positions retained) */}
       <div ref={wrapRef} className="relative" style={{ height: `calc(100dvh + ${m(420)})` }}>
-        <div ref={stageRef} className="sticky top-0 h-dvh overflow-x-clip">
+        <div ref={stageRef} className="m-honest-stage sticky top-0 h-dvh overflow-x-clip">
+          <div ref={cameraRef} className="m-camera absolute inset-0">
           {/* Ambient plum/rose glow behind the shrinking panel */}
           <div
             ref={glowRef}
@@ -414,23 +526,23 @@ function KnowAndHonest() {
           {/* Shrinking box: panelRef turns white and shrinks while portraitKnowMe stays inside it */}
           <div
             ref={boxRef}
-            className="pointer-events-none absolute z-10 overflow-hidden"
+            className="m-know-box pointer-events-none absolute z-10 overflow-hidden"
             style={{ left: 0, right: 0, top: 0, bottom: 0 }}
           >
             <div ref={panelRef} className="intro-panel absolute inset-x-0 bottom-0 top-0" />
-            <img
+            <img loading="lazy" decoding="async"
               ref={portraitRef}
               src={portraitKnowMe}
-              alt="Jenesia Red smiling, hand at her chin"
-              className="absolute left-1/2 max-w-none -translate-x-1/2 select-none"
+              alt={ALT.wink}
+              className="m-know-portrait absolute left-1/2 max-w-none -translate-x-1/2 select-none"
             />
           </div>
 
           {/* Crisp opaque card photo (white card + rising head baked in), shown at hand-over */}
-          <img
+          <img loading="lazy" decoding="async"
             ref={cardPhotoRef}
             src={portraitCard}
-            alt="Jenesia Red"
+            alt={ALT.chair}
             className="pointer-events-none absolute z-10 max-w-none select-none"
             style={{ opacity: 0 }}
           />
@@ -503,9 +615,10 @@ function KnowAndHonest() {
             ref={knowLayerRef}
             className="absolute inset-0 z-20 overflow-hidden"
           >
+            <div aria-hidden="true" className="m-know-tint pointer-events-none absolute inset-0" />
             <Reveal
               rise
-              className="relative z-30"
+              className="m-know-heading relative z-30"
               style={{ marginTop: `clamp(${m(62)}, 8.2dvh, ${m(76)})`, paddingLeft: m(22) }}
             >
               <h2
@@ -525,85 +638,61 @@ function KnowAndHonest() {
               return (
                 <div
                   key={c.title}
+                  data-card
+                  data-focus={zoomed === c.title || undefined}
                   className="absolute"
                   style={{
                     left: left != null ? m(left) : undefined,
                     right: right != null ? m(right) : undefined,
                     top: topPct,
                     width: m(width),
-                    zIndex: front ? 30 : 15,
+                    zIndex: zoomed === c.title ? 40 : front ? 30 : 15,
                   }}
                 >
                   <Reveal rise delay={i * 75}>
                     <button
                       type="button"
-                      aria-haspopup="dialog"
                       aria-label={`${c.title}: tap to read the story`}
-                      onClick={() => setOpen(c.title)}
+                      aria-pressed={zoomed === c.title}
+                      onClick={(e) => openCard(c.title, e.currentTarget)}
                       className="m-card block w-full cursor-pointer"
-                      style={{ rotate: `${rotate}deg` }}
+                      style={{ '--spin': `${rotate}deg` }}
                     >
-                      <img src={c.image} alt="" draggable="false" className="block w-full select-none" />
+                      <span
+                        className="m-card-face block"
+                        style={{ transformOrigin: faceCentre(c, ...c.size).map((v) => `${v * 100}%`).join(' ') }}
+                      >
+                        <img loading="lazy" decoding="async" src={c.image} alt={c.alt} draggable="false" className="block w-full select-none" />
+                      </span>
                     </button>
                   </Reveal>
                 </div>
               )
             })}
           </div>
+          </div>
         </div>
       </div>
 
+      {/* The card's back: swings in over the zoomed card, centred like it */}
       {card && (
         <div
-          role="dialog"
-          aria-modal="true"
-          aria-label={card.detailTitle ?? card.title}
-          className="m-story-backdrop fixed inset-0 z-[60] flex items-center justify-center"
-          style={{ padding: m(24) }}
-          onClick={() => setOpen(null)}
+          key={card.title}
+          className="m-story pointer-events-none fixed inset-0 z-[60] flex items-center justify-center"
+          data-shown={zoomed === card.title || undefined}
+          aria-hidden={zoomed !== card.title}
         >
-          {card.back ? (
-            // A finished design: the picture, with the close button under it
-            <div className="w-full" style={{ maxWidth: m(360) }} onClick={(e) => e.stopPropagation()}>
-              <img
-                src={card.back}
-                alt={`${card.detailTitle ?? card.title}: ${card.story}`}
-                className="block w-full"
-                style={{ filter: 'drop-shadow(0 4px 10px #30101840)' }}
-              />
-              <button
-                ref={closeRef}
-                type="button"
-                onClick={() => setOpen(null)}
-                className="block w-full cursor-pointer font-bold text-white"
-                style={{ marginTop: m(14), height: m(40), borderRadius: m(11), backgroundColor: '#b3182f', fontSize: 'var(--fs-button)' }}
-              >
-                Close
-              </button>
-            </div>
-          ) : (
-            <article className="m-story w-full" style={{ maxWidth: m(340), padding: `${m(26)} ${m(26)} ${m(22)}`, borderRadius: m(20) }} onClick={(e) => e.stopPropagation()}>
-              <header className="flex items-center" style={{ gap: m(14) }}>
-                <span className="m-story-icon grid shrink-0 place-items-center rounded-full" style={{ width: m(44), height: m(37) }} aria-hidden="true">
-                  <svg viewBox="0 0 24 24" fill="currentColor" style={{ width: m(25), height: m(25) }}><path d={card.icon} /></svg>
-                </span>
-                <div>
-                  <h3 className="font-bold" style={{ color: '#b3182f', fontSize: m(15), lineHeight: 1.25 }}>{card.detailTitle ?? card.title}</h3>
-                  <p style={{ marginTop: m(3), color: '#717171', fontSize: 'var(--fs-caption)', lineHeight: 1.3 }}>{card.description}</p>
-                </div>
-              </header>
-              <p style={{ marginTop: m(20), fontSize: 'var(--fs-body)', lineHeight: 1.5, color: '#3b3d3e' }}>{card.story}</p>
-              <button
-                ref={closeRef}
-                type="button"
-                onClick={() => setOpen(null)}
-                className="block w-full cursor-pointer font-bold text-white"
-                style={{ marginTop: m(22), height: m(40), borderRadius: m(11), backgroundColor: '#b3182f', fontSize: 'var(--fs-button)' }}
-              >
-                Close
-              </button>
-            </article>
-          )}
+          <div className="relative" style={{ width: `min(92vw, ${m(360)})` }}>
+            <img loading="lazy" decoding="async"
+              src={card.back}
+              alt={`${card.title}: ${card.story}`}
+              className="block w-full"
+              style={{ filter: 'drop-shadow(0 5px 9px #30101835)' }}
+            />
+            <p className="absolute inset-x-0 text-center text-[#222]" style={{ top: `calc(100% + ${m(18)})`, fontSize: m(10), letterSpacing: '0.2em' }}>
+              tap anywhere to go back &gt;
+            </p>
+          </div>
         </div>
       )}
     </div>

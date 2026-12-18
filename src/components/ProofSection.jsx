@@ -2,6 +2,7 @@ import portrait from '../assets/picsection 2.webp'
 import proofRow from '../assets/testimonials-proof.webp'
 import useInView from '../hooks/useInView'
 import { PANEL } from './panel'
+import { ALT } from '../seo/content'
 
 /*
  * "It worked every single time": a white panel on the dark page with a
@@ -102,9 +103,9 @@ export default function ProofSection() {
           className="absolute rounded-full"
           style={{ left: u(1130), top: u(820), width: u(620), height: u(112), background: 'radial-gradient(ellipse, #23232360, transparent 69%)' }}
         />
-        <img
+        <img loading="lazy" decoding="async"
           src={portrait}
-          alt="Jenesia seated on the floor in a black blazer and burgundy boots"
+          alt={ALT.seated}
           className="absolute max-w-none select-none"
           style={{ left: u(917), top: u(218), width: u(1000) }}
         />
@@ -178,7 +179,7 @@ export default function ProofSection() {
           }}
         >
           {/* Avatars + 100+ badge (one picture; its circles are u(39) tall) */}
-          <img src={proofRow} alt="100+ creators helped" className="block" style={{ height: u(48.4), marginLeft: u(-2) }} />
+          <img loading="lazy" decoding="async" src={proofRow} alt={ALT.creators} className="block" style={{ height: u(48.4), marginLeft: u(-2) }} />
 
           <p style={{ marginTop: u(24), fontSize: u(20), lineHeight: 1.26, letterSpacing: '-0.03em' }}>
             Now you just need to plug into the exact landing page<br />

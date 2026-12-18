@@ -57,33 +57,71 @@
   opacity: 1;
 }
 
-/* Personal cards ("Know me Personally..."): a soft shadow and a press effect */
+/* Personal cards ("Know me Personally..."): a soft shadow and a press effect.
+   Tapping one zooms into it and turns it over (timing as on desktop). */
 .m-card {
   filter: drop-shadow(0 4px 6px #30101835);
-  transition: transform 200ms ease;
+  rotate: var(--spin);
+  touch-action: manipulation;
 }
 .m-card:active { transform: scale(0.96); }
 .m-card:focus-visible { outline: 2px solid #751527; outline-offset: 4px; border-radius: 12px; }
-
-/* The story that opens when a card is tapped (same look as desktop's .know-story) */
-.m-story-backdrop {
-  background: rgb(34 34 34 / 55%);
-  -webkit-backdrop-filter: blur(4px);
-  backdrop-filter: blur(4px);
-  animation: m-fade-in 200ms ease-out;
+[data-focus] .m-card { rotate: 0deg; outline: none; }
+.m-card-face { transform: perspective(900px) rotateY(0deg); }
+[data-focus] .m-card-face { transform: perspective(900px) rotateY(90deg); }
+.m-know-tint { background: rgb(255 255 255 / 0.1); opacity: 0; }
+.m-camera[data-zoomed] .m-know-tint { opacity: 1; }
+/* Drop the recessed bottom clip-path step while zoomed so the card edge stays smooth over the dark bottom bar */
+.m-camera[data-zoomed] .intro-panel {
+  clip-path: none !important;
+}
+/* The blur is scaled up with the camera, so it's smaller than it looks */
+.m-camera[data-zoomed] :is(.m-know-heading, [data-card]:not([data-focus]), .m-know-portrait) {
+  filter: blur(2px);
 }
 .m-story {
-  border: 1px solid #eddadb;
-  background: radial-gradient(ellipse at center, #fff 62%, #eddadb 100%);
-  box-shadow: 0 10px 30px #30101855;
-  text-align: left;
-  animation: m-pop-in 300ms cubic-bezier(0.34, 1.4, 0.64, 1);
+  visibility: hidden;
+  transform: perspective(1200px) rotateY(-90deg);
 }
-.m-story-icon { background: #ffcdd2; color: #ad1930; }
-@keyframes m-fade-in { from { opacity: 0; } }
-@keyframes m-pop-in { from { opacity: 0; transform: translateY(16px) scale(0.94); } }
-@media (prefers-reduced-motion: reduce) {
-  .m-story-backdrop, .m-story { animation: none; }
+.m-story[data-shown] {
+  visibility: visible;
+  transform: perspective(1200px) rotateY(0deg);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .m-card {
+    transition:
+      transform 200ms ease,
+      rotate 650ms cubic-bezier(0.45, 0, 0.2, 1);
+  }
+  .m-camera {
+    transition:
+      scale 650ms cubic-bezier(0.45, 0, 0.2, 1),
+      translate 650ms cubic-bezier(0.45, 0, 0.2, 1);
+  }
+  .m-know-portrait {
+    transition:
+      filter 650ms ease,
+      scale 650ms cubic-bezier(0.45, 0, 0.2, 1);
+  }
+  [data-card] { transition: filter 650ms ease; }
+  .m-know-tint { transition: opacity 650ms ease; }
+  /* Flip once the zoom has settled; flip back right away on the way out */
+  .m-card-face { transition: transform 260ms ease-out 260ms; }
+  [data-focus] .m-card-face { transition: transform 330ms ease-in 680ms; }
+  .m-story {
+    animation: none;
+    transition:
+      transform 260ms ease-in,
+      visibility 0s linear 260ms;
+  }
+  .m-story[data-shown] {
+    animation: m-story-in 330ms ease-out 1010ms backwards;
+    transition: none;
+  }
+}
+@keyframes m-story-in {
+  from { transform: perspective(1200px) rotateY(-90deg); visibility: hidden; }
 }
 
 /* Case-study cards: the one in the middle of the row is full size */
@@ -110,24 +148,31 @@
 }
 
 /* Phone FAQ: the desktop FaqSection (looping, fading question pills and the
-   answer over a blur), resized. The list is shorter than the screen and inset
-   from its sides, so there is always somewhere to swipe the page itself. */
+   answer over a blur), resized. It fills at least the screen, so the next
+   section doesn't show under it on tall phones; the list takes the spare
+   height. The list is inset from the sides (and starts below the heading), so
+   there is always somewhere to swipe the page itself. */
 .mobile-root .faq {
   --u: calc(0.6 * var(--m));
   --fs-body: clamp(10px, 3.08vw, 18px);       /* 12 on a 390 screen */
   --fs-h3: clamp(14px, 4.36vw, 26px);         /* 17 */
   height: auto;
+  min-height: 100dvh;
   padding-top: calc(60 * var(--m));
 }
-.mobile-root .faq::before { content: none; }
+/* The desktop's faint grid, behind the content, in the case studies' cell size */
+.mobile-root .faq,
+.mobile-root .testimonials-m { --grid-u: var(--m); }
+.mobile-root .faq::before,
+.mobile-root .testimonials-m::before { z-index: -1; }
 .mobile-root .faq-head {
   --u: calc(0.6 * var(--m));
   padding-inline: calc(18 * var(--m));
 }
 .mobile-root .faq-head p br { display: none; }
-.mobile-root .faq-body { flex: none; }
+.mobile-root .faq-body { flex: 1 0 auto; }
 .mobile-root .faq-list {
-  flex: none;
+  flex: 1 0 auto;
   width: calc(100% - 36 * var(--m));
   height: min(56svh, calc(470 * var(--m)));
 }
@@ -139,7 +184,9 @@
   }
 }
 
-/* Phone testimonial cards: low in the blur until tapped */
+/* Phone testimonial cards: low in the blur until tapped. The tags stay at the
+   bottom (as on desktop); a tapped card comes in front of the blur, and rises
+   only as far as keeps the 100+ badge clear. */
 .m-testi-card {
   rotate: var(--tilt);
   transition: rotate 450ms ease, translate 500ms cubic-bezier(0.2, 0.8, 0.2, 1);
@@ -149,7 +196,7 @@
 .m-testi-slot[data-up] .m-testi-card,
 .m-testi-card:focus-visible {
   rotate: 0deg;
-  translate: 0 calc(-90 * var(--m));
+  translate: 0 calc(-48 * var(--m));
 }
 @media (prefers-reduced-motion: reduce) {
   .m-testi-card { transition: none; }
@@ -229,16 +276,14 @@
     border-radius: calc(12 * var(--m));
     font-size: calc(15 * var(--m));
   }
-  /* Frosted buttons, so she shows through them */
-  .contact-section .contact-primary,
+  /* A frosted second button, so she shows through it ("Hire me" stays solid) */
   .contact-section .contact-secondary {
     -webkit-backdrop-filter: blur(12px);
     backdrop-filter: blur(12px);
+    border-width: 2px;
+    background: rgb(255 255 255 / 0.68);
   }
-  .contact-section .contact-primary { background: color-mix(in srgb, var(--color-brand-red) 76%, transparent); }
-  .contact-section .contact-secondary { border-width: 2px; background: rgb(255 255 255 / 0.68); }
   /* A tap leaves "hover" on: keep the pressed colours readable */
-  .contact-section .contact-primary:hover { background: color-mix(in srgb, var(--color-brand-red-dark) 85%, transparent); }
   .contact-section .contact-secondary:hover { background: rgb(34 34 34 / 0.85); }
   /* Head and shoulders, starting just under the headline. In the picture the
      top of her head is 16% down (0.29 of its width) and her face is centred. */

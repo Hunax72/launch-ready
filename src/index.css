@@ -3,7 +3,7 @@
 /* Self-hosted Brand Fonts */
 @font-face {
   font-family: "Bestie Seventy";
-  src: url("/fonts/Bestie Seventy.ttf") format("truetype");
+  src: url("/fonts/Bestie Seventy.woff2") format("woff2");
   font-weight: 400;
   font-style: normal;
   font-display: swap;
@@ -11,7 +11,7 @@
 
 @font-face {
   font-family: "Smooth Fantasy";
-  src: url("/fonts/Smooth Fantasy.ttf") format("truetype");
+  src: url("/fonts/Smooth Fantasy.woff2") format("woff2");
   font-weight: 400;
   font-style: normal;
   font-display: swap;
@@ -2117,6 +2117,7 @@
 }
 .faq::before,
 .testimonials::before,
+.testimonials-m::before,
 .swap-stage::before {
   content: "";
   position: absolute;
@@ -2424,11 +2425,10 @@
   height: var(--faq-height);
   padding-top: calc(72 * var(--grid-u));
 }
-/* Lower than the testimonials' heading (`--testi-head`, 90), so the heading
-   and the question list sit centred in the screen: the list's faded lower
-   end otherwise leaves more room below than above. */
+/* Match the testimonials' heading (`--testi-head`, 90) so the two titles
+   stay aligned in the exact same position during the swap. */
 @media (min-width: 701px) and (min-height: 561px) {
-  .faq { padding-top: calc(130 * var(--grid-u)); }
+  .faq { padding-top: calc(90 * var(--grid-u)); }
 }
 /* The heading and its intro follow the same scale as the testimonials'
    (`--grid-u`: the artboard, shrunk to fit a held screen), so the two match. */

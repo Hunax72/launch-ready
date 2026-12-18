@@ -4,6 +4,7 @@ import pic2 from '../assets/pic2section7.webp'
 import pic3 from '../assets/pic3section7.webp'
 import pic4 from '../assets/pic4section7.webp'
 import useInView from '../hooks/useInView'
+import { bookCall, HIRE_URL } from '../booking'
 
 /*
  * From "i need help" to "Let's Get This Launch Moving.": the steps of working
@@ -284,7 +285,10 @@ export default function StepsSection() {
                 ))}
                 {step.cta && (
                   <a
-                    href="#contact"
+                    href={HIRE_URL}
+                    target="_blank"
+                    rel="noreferrer"
+                    onClick={bookCall}
                     className="inline-flex items-center font-bold text-white transition-transform duration-300 hover:-translate-y-0.5 hover:brightness-110"
                     style={{
                       marginTop: u(48),

@@ -131,6 +131,8 @@ function cord(line, acc, length) {
 
 export default function RedString({ points, top, bottom, clip, style, ref }) {
   const clipId = `string-clip-${useId().replace(/[^a-zA-Z0-9]/g, '')}`
+  const svgRef = useRef(null)
+  const clipRectRef = useRef(null)
   const bodyRef = useRef(null)
   const knotRef = useRef(null)
   const strandsRef = useRef(null)
@@ -152,10 +154,18 @@ export default function RedString({ points, top, bottom, clip, style, ref }) {
       knotRef.current?.setAttribute('d', knot)
       strandsRef.current?.setAttribute('d', strands)
     },
+    setClip(y0, y1) {
+      clipRectRef.current?.setAttribute('y', y0)
+      clipRectRef.current?.setAttribute('height', Math.max(0, y1 - y0))
+    },
+    setVisible(visible) {
+      if (svgRef.current) svgRef.current.style.opacity = visible ? '' : '0'
+    },
   }), [shape, top, bottom])
 
   return (
     <svg
+      ref={svgRef}
       aria-hidden="true"
       viewBox={`0 ${top} 1920 ${bottom - top}`}
       className="pointer-events-none absolute left-0 overflow-visible"
@@ -164,7 +174,7 @@ export default function RedString({ points, top, bottom, clip, style, ref }) {
       {clip && (
         <defs>
           <clipPath id={clipId} clipPathUnits="userSpaceOnUse">
-            <rect x="-100" y={clip[0]} width="2120" height={clip[1] - clip[0]} />
+            <rect ref={clipRectRef} x="-100" y={clip[0]} width="2120" height={clip[1] - clip[0]} />
           </clipPath>
         </defs>
       )}

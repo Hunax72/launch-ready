@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import useMagnet from '../hooks/useMagnet'
+import { bookCall, HIRE_URL } from '../booking'
 
 /*
  * Sticky "Let's talk" pill. It slips away while the page is scrolling and
@@ -35,7 +36,10 @@ export default function LetsTalkButton() {
     >
       <a
         ref={magnetRef}
-        href="#contact"
+        href={HIRE_URL}
+        target="_blank"
+        rel="noreferrer"
+        onClick={bookCall}
         tabIndex={scrolling ? -1 : 0}
         className="lets-talk inline-block rounded-lg bg-brand-red px-6 py-3 text-base font-bold whitespace-nowrap text-white hover:bg-brand-red-dark max-sm:px-4 max-sm:py-2 max-sm:text-sm"
       >

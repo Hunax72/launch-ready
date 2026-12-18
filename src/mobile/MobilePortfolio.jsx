@@ -1,41 +1,40 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import introVideo from '../assets/Jenesia Red - Rebranding(1) Red Bg Intro-2.mp4'
-import loopVideo from '../assets/loop-light-seamless.mp4'
+import introVideo from '../assets/phone-intro.mp4'
+import loopVideo from '../assets/phone-loop.mp4'
 import Signature from '../components/Signature'
+import useParallax from '../hooks/useParallax'
 import { m } from './units'
+import { bookCall, HIRE_URL } from '../booking'
 
 /*
  * Phone version of the first screen after the hero: the same video (the intro
  * plays once, then the seamless loop clip takes over) with the copy over it.
  *
- * The video is 16:9 and she sits in its right third, so on a portrait screen
- * it's drawn large and shifted so she fills the top, centred; the copy sits
- * along the bottom over a shade, with the desktop's signature running off the
- * edge. The playback logic is the same as PortfolioSection's (see there for why
- * the loop is two clips swapped).
+ * The text moves as on desktop: a staggered fade-up while the whole block
+ * swings in from a steep angle, then it lags and fades as you scroll away.
+ *
+ * The videos are phone cuts of desktop's two clips: cropped to the middle half
+ * of the frame, with the crop following her already baked into the intro, so
+ * nothing has to be moved while they play. (H.264, which every phone decodes in
+ * hardware.) Rebuild them if the desktop clips change. The copy sits along the
+ * bottom over a shade, with the desktop's signature running off the edge. The
+ * playback logic is the same as PortfolioSection's (see there for why the loop
+ * is two clips swapped).
  */
 
-const REVEAL_AT = 0.4 // second of the intro at which the copy fades in
-const SIGN_AT = 2.6 // second at which the signature writes itself in
+// Text timing and motion match PortfolioSection.
+const REVEAL_AT = 1 // second of the intro at which the copy fades in
+const SIGN_AT = 3.5 // second at which the signature writes itself in
+const TILT_ENTRY = 'rotateX(14deg) rotateY(42deg)' // where the copy swings in from
+const TILT_REST = 'rotateX(0deg) rotateY(0deg)'
+const TILT_ENTRY_MS = 2200
+const TILT_ENTRY_DELAY = 400
+const PARALLAX_COPY = 0.25
+const PARALLAX_FADE = 1.5
 const BLEND = 0.2 // seconds of blend from the intro into the loop
-
-// The loop clip is the intro with its left 296 of 3840 px cropped off.
-const LOOP_LEFT = (296 / 3840) * 100
-const LOOP_WIDTH = (3544 / 3840) * 100
-const LOOP_FEATHER = (420 / 3544) * 100
 
 const RED = '#e3293d'
 
-// She moves across the video during the intro, so the crop follows her:
-// [second, where her middle is across the frame]. It ends where the loop is.
-const PAN = [[0, 0.52], [2, 0.53], [2.2, 0.65], [2.4, 0.73], [2.6, 0.752]]
-const panAt = (t) => {
-  const next = PAN.findIndex(([second]) => second > t)
-  if (next < 1) return PAN[PAN.length - 1][1]
-  const [t0, x0] = PAN[next - 1]
-  const [t1, x1] = PAN[next]
-  return x0 + ((x1 - x0) * (t - t0)) / (t1 - t0)
-}
 const TIGHT = '-0.065em'
 
 export default function MobilePortfolio({ active }) {
@@ -46,9 +45,10 @@ export default function MobilePortfolio({ active }) {
   const onScreen = useRef(false)
   const resumeWatch = useRef(() => {})
   const sectionRef = useRef(null)
-  const frameRef = useRef(null)
   const [revealed, setRevealed] = useState(false)
   const [signed, setSigned] = useState(false)
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  useParallax(sectionRef)
 
   const handoff = useCallback((nextIdx) => {
     if (switching.current) return
@@ -70,7 +70,6 @@ export default function MobilePortfolio({ active }) {
         if (prev !== videos.current[0]) prev.style.zIndex = '2'
         next.style.opacity = '1'
         current.current = nextIdx
-        frameRef.current.style.setProperty('--cx', panAt(Infinity))
         setRevealed(true)
         setSigned(true)
         setTimeout(() => {
@@ -100,7 +99,6 @@ export default function MobilePortfolio({ active }) {
       v.style.opacity = '0'
       v.style.zIndex = '0'
     }
-    frameRef.current.style.setProperty('--cx', panAt(0))
     first.play().catch(() => {
       setRevealed(true)
       setSigned(true)
@@ -113,8 +111,6 @@ export default function MobilePortfolio({ active }) {
         return
       }
       const v = videos.current[current.current]
-      // Set for every clip, so the crop can't be left at an intro position
-      frameRef.current.style.setProperty('--cx', panAt(current.current === 0 ? v.currentTime : Infinity))
       if (current.current === 0) {
         if (v.currentTime >= REVEAL_AT) setRevealed(true)
         if (v.currentTime >= SIGN_AT) setSigned(true)
@@ -170,9 +166,9 @@ export default function MobilePortfolio({ active }) {
 
   const reveal = (step) => ({
     opacity: revealed ? 1 : 0,
-    transform: revealed ? 'translateY(0)' : `translateY(${m(16)})`,
-    transition: 'opacity 600ms ease-out, transform 650ms cubic-bezier(0.2, 0.8, 0.2, 1)',
-    transitionDelay: revealed ? `${step * 75}ms` : '0ms',
+    transform: revealed ? 'translateY(0)' : `translateY(${m(24)})`,
+    transition: 'opacity 700ms ease-out, transform 700ms cubic-bezier(0.2, 0.8, 0.2, 1)',
+    transitionDelay: revealed ? `${step * 110}ms` : '0ms',
   })
 
   return (
@@ -187,19 +183,15 @@ export default function MobilePortfolio({ active }) {
         '--fw': 'calc(var(--fh) * 16 / 9)',
       }}
     >
-      {/* The video frame. In it, the top of her head is 16% down and her middle
-          75% across (`--cx`, less during the intro): that puts her head near
-          the top, centred. */}
+      {/* The video frame (half as wide as the 16:9 original, her in the middle).
+          The top of her head is 16% down it, so this puts it near the top. */}
       <div
-        ref={frameRef}
         className="absolute"
         style={{
-          width: 'var(--fw)',
+          width: 'calc(var(--fw) / 2)',
           height: 'var(--fh)',
-          left: 'calc(50% - var(--cx, 0.752) * var(--fw))',
+          left: 'calc(50% - var(--fw) / 4)',
           top: 'calc(7% - 0.162 * var(--fh))',
-          maskImage: 'linear-gradient(to bottom, #000 78%, transparent)',
-          WebkitMaskImage: 'linear-gradient(to bottom, #000 78%, transparent)',
         }}
       >
         {[introVideo, loopVideo, loopVideo].map((src, i) => (
@@ -214,23 +206,16 @@ export default function MobilePortfolio({ active }) {
             preload={active || i === 0 ? 'auto' : 'none'}
             onEnded={() => handleEnded(i)}
             onError={() => setRevealed(true)}
-            className="absolute max-w-none object-fill"
-            style={
-              i === 0
-                ? { inset: 0, width: '100%', height: '100%', opacity: 1, zIndex: 1 }
-                : {
-                    top: 0,
-                    height: '100%',
-                    left: `${LOOP_LEFT}%`,
-                    width: `${LOOP_WIDTH}%`,
-                    opacity: 0,
-                    zIndex: 0,
-                    maskImage: `linear-gradient(to right, transparent, #000 ${LOOP_FEATHER}%)`,
-                    WebkitMaskImage: `linear-gradient(to right, transparent, #000 ${LOOP_FEATHER}%)`,
-                  }
-            }
+            className="absolute inset-0 h-full w-full object-fill"
+            style={{ opacity: i === 0 ? 1 : 0, zIndex: i === 0 ? 1 : 0 }}
           />
         ))}
+        {/* Fades the video's bottom into the red. A gradient over it, not a
+            mask: masking a playing video is costly on phones. */}
+        <div
+          className="pointer-events-none absolute inset-x-0 -bottom-px z-[4]"
+          style={{ height: '22%', background: 'linear-gradient(to bottom, transparent, #8c1b1f 99%)' }}
+        />
       </div>
       {/* Shade behind the copy, lifting back to red under the signature */}
       <div
@@ -249,6 +234,14 @@ export default function MobilePortfolio({ active }) {
           bottom: `calc(${m(82)} + env(safe-area-inset-bottom, 0px))`,
           paddingInline: m(22),
           textShadow: '0 2px 16px rgba(18, 3, 5, 0.55)',
+          // `translate`, not `transform`: the swing-in owns `transform`
+          translate: `0 calc(var(--scrolled, 0px) * ${PARALLAX_COPY})`,
+          opacity: `calc(1 - var(--progress, 0) * ${PARALLAX_FADE})`,
+          transform: `perspective(${m(520)}) ${revealed || reduceMotion ? TILT_REST : TILT_ENTRY}`,
+          transition:
+            revealed && !reduceMotion
+              ? `transform ${TILT_ENTRY_MS}ms cubic-bezier(0.33, 1, 0.68, 1) ${TILT_ENTRY_DELAY}ms`
+              : 'none',
         }}
       >
         <h2 className="leading-none font-normal whitespace-nowrap" style={{ fontSize: m(22), letterSpacing: TIGHT }}>
@@ -272,16 +265,20 @@ export default function MobilePortfolio({ active }) {
           your courses, programs, and services.
         </p>
 
-        <div className="flex flex-wrap items-center" style={{ marginTop: m(20), rowGap: m(12), columnGap: m(18), ...reveal(6) }}>
+        {/* Always side by side: sized to fit the 390-wide layout together */}
+        <div className="flex items-center" style={{ marginTop: m(20), gap: m(14), ...reveal(6) }}>
           <a
-            href="#contact"
+            href={HIRE_URL}
+            target="_blank"
+            rel="noreferrer"
+            onClick={bookCall}
             className="inline-flex shrink-0 items-center justify-center font-extrabold whitespace-nowrap text-white uppercase active:brightness-90"
             style={{
               height: m(46),
-              paddingInline: m(20),
+              paddingInline: m(14),
               borderRadius: m(9),
               gap: m(6),
-              fontSize: m(14),
+              fontSize: m(13),
               letterSpacing: '-0.02em',
               backgroundColor: RED,
               boxShadow: `0 ${m(8)} ${m(22)} rgba(0,0,0,0.3)`,
@@ -292,12 +289,12 @@ export default function MobilePortfolio({ active }) {
           </a>
           <a
             href="#work"
-            className="inline-flex items-center font-extrabold whitespace-nowrap uppercase"
+            className="inline-flex shrink-0 items-center font-extrabold whitespace-nowrap uppercase"
             style={{
               gap: m(5),
               paddingBlock: m(7),
               borderBottom: `${m(1)} solid #fff`,
-              fontSize: m(14),
+              fontSize: m(13),
               lineHeight: 1,
               letterSpacing: '-0.035em',
             }}

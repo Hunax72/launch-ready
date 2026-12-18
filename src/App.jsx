@@ -1,17 +1,10 @@
-import { useRef, useState } from 'react'
-import Lyrics from './components/Lyrics'
-import MusicPlayer from './components/MusicPlayer'
-import LetsTalkButton from './components/LetsTalkButton'
-import HeroSection from './components/HeroSection'
-import HonestSection from './components/HonestSection'
-import PerfectFitBand from './components/PerfectFitBand'
-import PlateSection from './components/PlateSection'
-import PortfolioSection from './components/PortfolioSection'
-import ProofSection from './components/ProofSection'
-import WorksSection from './components/WorksSection'
-import ContactSection from './components/ContactSection'
-import MobileApp from './mobile/MobileApp'
+import { lazy, Suspense, useRef, useState } from 'react'
 import useMobile from './hooks/useMobile'
+import BookingModal from './components/BookingModal'
+
+// Each visitor downloads only the layout their screen uses.
+const DesktopApp = lazy(() => import('./DesktopApp'))
+const MobileApp = lazy(() => import('./mobile/MobileApp'))
 
 function App() {
   // The hero is a one-way intro: once the visitor moves on, there's no way back.
@@ -29,54 +22,29 @@ function App() {
     pageRef.current?.focus({ preventScroll: true })
   }
 
-  // Phones and portrait screens get their own layouts (src/mobile).
-  if (mobile) return <MobileApp />
-
   return (
-    <main className="relative h-dvh w-screen overflow-hidden bg-white">
-      <div
-        className={
-          settled
-            ? 'flex h-full w-screen'
-            : 'flex h-full w-[200vw] transition-transform duration-700 ease-[cubic-bezier(0.76,0,0.24,1)] will-change-transform'
-        }
-        style={
-          settled
-            ? undefined
-            : { transform: `translate3d(-${activeSection * 100}vw, 0, 0)` }
-        }
-        onTransitionEnd={(e) => {
-          if (e.target === e.currentTarget && activeSection === 1) setSettled(true)
-        }}
-      >
-        {!settled && <HeroSection onViewPortfolio={enterSite} />}
-
-        {/* The rest of the site scrolls vertically. Sections size themselves
-            from this panel's width (container query units). */}
-        <div
-          ref={pageRef}
-          tabIndex={-1}
-          className="no-scrollbar h-full w-screen shrink-0 overflow-x-hidden overflow-y-auto outline-none motion-safe:scroll-smooth [container-type:inline-size]"
-        >
-          <PortfolioSection active={activeSection === 1} />
-          {/* One dark stage behind these sections so the glow flows across them */}
-          <div className="intro-stage">
-            <PerfectFitBand />
-            <ProofSection />
-            <HonestSection />
-            <PlateSection />
-          </div>
-          <WorksSection />
-          <ContactSection />
-        </div>
-      </div>
-
-      {/* Sticky "Let's talk" pill: portfolio only; hides while scrolling, pops back on pause */}
-      {activeSection === 1 && <LetsTalkButton />}
-      {/* Appears once the visitor enters the site; the hero's music carries on */}
-      <MusicPlayer />
-      <Lyrics />
-    </main>
+    <>
+      {/* Phones and portrait screens get their own layouts (src/mobile). A
+          boundary each, so rotating the screen removes the old layout entirely
+          while the other one's code arrives. */}
+      {mobile ? (
+        <Suspense key="mobile" fallback={null}>
+          <MobileApp />
+        </Suspense>
+      ) : (
+        <Suspense key="desktop" fallback={null}>
+          <DesktopApp
+            activeSection={activeSection}
+            settled={settled}
+            setSettled={setSettled}
+            pageRef={pageRef}
+            enterSite={enterSite}
+          />
+        </Suspense>
+      )}
+      {/* The calendar pop-up every "Let's talk" button opens, on both layouts */}
+      <BookingModal />
+    </>
   )
 }
 

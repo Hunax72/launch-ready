@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
 import useInView from '../hooks/useInView'
 import portrait from '../assets/picsection5.webp'
-import { PLATE_PIN, PLATE_STEP } from './plate'
+import { PLATE_HEIGHT, PLATE_PIN, PLATE_STEP } from './plate'
 import { SPLIT, STRING, STRING_BOTTOM, STRING_TOP, stringTip } from './fateString'
 import RedString from './RedString'
+import { ALT } from '../seo/content'
 
 /*
  * "Here's everything I'm taking off your plate...": a numbered list on the
@@ -17,7 +18,7 @@ import RedString from './RedString'
  */
 const u = (n) => `calc(${n} * var(--u))`
 
-const HEIGHT = 940
+const HEIGHT = PLATE_HEIGHT
 
 // Items 02–04's descriptions are drafts (only 01's is in the Canva design).
 const ITEMS = [
@@ -91,6 +92,7 @@ export default function PlateSection() {
       // The tail of the red string from the section above (this section's
       // top is at its artboard y SPLIT, as long as this one isn't pinned).
       const unit = wrap.getBoundingClientRect().width / 1920
+      stringRef.current?.setClip(scrolled >= 0 ? STRING_TOP - 40 : SPLIT - 2, STRING_BOTTOM + 60)
       stringRef.current?.reveal(stringTip(wrapTop - SPLIT * unit, unit))
       setOpen(Math.min(ITEMS.length - 1, Math.max(0, Math.floor(scrolled / step))))
     }
@@ -146,7 +148,7 @@ export default function PlateSection() {
         }}
       >
         <div className="pointer-events-none absolute right-0 bottom-0 overflow-hidden select-none" style={{ width: u(755) }}>
-          <img src={portrait} decoding="sync" alt="Jenesia Red holding a red telephone" className="block w-full" />
+          <img loading="lazy" src={portrait} decoding="sync" alt={ALT.telephone} className="block w-full" />
         </div>
 
         {/* Tail of the red string from the section above, with its tassel
@@ -157,7 +159,7 @@ export default function PlateSection() {
           points={STRING}
           top={STRING_TOP}
           bottom={STRING_BOTTOM}
-          clip={[SPLIT - 60, STRING_BOTTOM + 60]}
+          clip={[SPLIT - 2, STRING_BOTTOM + 60]}
           style={{
             top: u(STRING_TOP - SPLIT),
             width: u(1920),

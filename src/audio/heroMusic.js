@@ -252,7 +252,7 @@ export function commitSilently() {
 
 // ── controls used by the MusicPlayer widget ─────────────────────────────────
 export function togglePlayback() {
-  if (!ctx) return
+  // Not loaded yet (the visitor came in with the sound off): playMusic loads it.
   scrollFaded = false
   if (wanted) pauseNow()
   else playMusic()

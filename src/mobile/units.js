@@ -5,3 +5,5 @@
  * it also shrinks on short screens so a fixed-height layout still fits.
  */
 export const m = (n) => `calc(${n} * var(--m))`
+// Scroll travel (in `--m` units) that MobilePlate holds before unsticking.
+export const MOBILE_PLATE_PIN = m(440)

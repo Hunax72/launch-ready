@@ -1,6 +1,8 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import useInView from '../hooks/useInView'
 import useMagnet from '../hooks/useMagnet'
+import { MOBILE_QUERY } from '../hooks/useMobile'
+import { bookCall, HIRE_URL } from '../booking'
 
 /*
  * FAQ: a column of question pills that fades away at the top and bottom and
@@ -39,12 +41,14 @@ const FEATURED = QUESTIONS.indexOf('When can you start?')
 // binds when it mounts.
 const MAGNET = { padding: 100, strength: 8, stiffness: 170, damping: 16, tilt: 6 }
 
-function HireCta({ onNavigate }) {
+function HireCta() {
   const ref = useMagnet(MAGNET)
   return (
     <a
       ref={ref}
-      href="#contact"
+      href={HIRE_URL}
+      target="_blank"
+      rel="noreferrer"
       className="faq-cta cta-ring inline-flex items-center justify-center bg-brand-red font-extrabold whitespace-nowrap text-white uppercase transition-[background-color] duration-200 hover:bg-brand-red-dark"
       style={{
         marginTop: u(35),
@@ -57,10 +61,10 @@ function HireCta({ onNavigate }) {
         letterSpacing: '-0.02em',
         boxShadow: `0 ${u(6)} ${u(21)} rgba(0,0,0,0.12)`,
       }}
-      // Go to the contact section without the click-anywhere-to-go-back.
+      // Open the calendar without the click-anywhere-to-go-back.
       onClick={(event) => {
         event.stopPropagation()
-        onNavigate()
+        bookCall(event)
       }}
     >
       HIRE ME. LET&apos;S TALK!
@@ -122,6 +126,9 @@ export default function FaqSection() {
     // Align the original question with the clicked copy for focus restoration.
     listRef.current.scrollTop += questions.getBoundingClientRect().top - clickedList.getBoundingClientRect().top
     setOpen(index)
+    // On phones, give the answer the whole screen (the section may be only
+    // partly scrolled into view).
+    if (window.matchMedia(MOBILE_QUERY).matches) sectionRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' })
   }
 
   const close = () => {
@@ -214,7 +221,7 @@ export default function FaqSection() {
             <p style={{ marginTop: u(18), fontSize: 'var(--fs-body)', lineHeight: 1.55 }}>
               Placeholder answer: write the real reply to this question here, in two or three short sentences.
             </p>
-            <HireCta onNavigate={() => setOpen(null)} />
+            <HireCta />
           </div>
           <button
             ref={backRef}

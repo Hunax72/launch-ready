@@ -66,14 +66,14 @@ export default function CaseStudyModal({ dialogRef, position, onMove: move }) {
             style={dir ? { '--dir': dir } : undefined}
             className="case-panel overflow-hidden rounded-[clamp(14px,1.6vw,26px)] bg-white text-[#222] shadow-2xl [container-type:inline-size]"
           >
-            <div className="grid min-h-[56.25cqw] grid-cols-[55fr_45fr] @max-[640px]:min-h-0 @max-[640px]:grid-cols-1">
-              <div className="case-body flex flex-col justify-center px-[5.6cqw] py-[4cqw] @max-[640px]:px-5 @max-[640px]:py-6">
+            <div className="grid h-[56.25cqw] grid-cols-[55fr_45fr] @max-[640px]:h-auto @max-[640px]:min-h-0 @max-[640px]:grid-cols-1">
+              <div className="case-body no-scrollbar flex min-h-0 flex-col justify-center overflow-y-auto px-[5.2cqw] py-[2.6cqw] @max-[640px]:overflow-visible @max-[640px]:px-5 @max-[640px]:py-6">
                 <p className="text-[length:max(10px,1.12cqw)] font-extrabold tracking-[-0.02em] uppercase" style={{ color: dark }}>
                   {String(index + 1).padStart(2, '0')} &middot; {study.client} &middot; {study.project}
                 </p>
                 <h3
                   id="case-title"
-                  className="mt-[3.1cqw] w-fit max-w-full bg-clip-text py-[0.06em] text-[length:max(22px,3.2cqw)] leading-[0.78] font-extrabold tracking-[-0.105em] text-transparent uppercase"
+                  className="mt-[calc(2cqw-0.29em)] mb-[-0.09em] w-fit max-w-full bg-clip-text pt-[0.35em] pb-[0.15em] text-[length:max(22px,3.1cqw)] leading-[0.8] font-extrabold tracking-[-0.105em] text-transparent uppercase"
                   style={{ backgroundImage: `linear-gradient(to right, ${dark} 0%, ${main} 35%, ${accent} 100%)` }}
                 >
                   {study.title.map((line) => (
@@ -82,7 +82,7 @@ export default function CaseStudyModal({ dialogRef, position, onMove: move }) {
                 </h3>
                 {study.url && (
                   <a
-                    className="mt-[0.8cqw] w-fit max-w-full text-[length:max(11px,1.1cqw)] tracking-[-0.03em] break-all underline"
+                    className="mt-[0.7cqw] w-fit max-w-full text-[length:max(11px,1.08cqw)] tracking-[-0.03em] break-all underline"
                     style={{ color: dark }}
                     href={study.url}
                     target="_blank"
@@ -93,15 +93,15 @@ export default function CaseStudyModal({ dialogRef, position, onMove: move }) {
                 )}
 
                 {study.summary && (
-                  <p className="mt-[2.6cqw] text-[length:max(13px,1.55cqw)] leading-[1.4] text-[#555]">{study.summary}</p>
+                  <p className="mt-[2cqw] text-[length:max(13px,1.48cqw)] leading-[1.38] text-[#555]">{study.summary}</p>
                 )}
 
                 {(study.badges?.length || study.sales) && (
-                  <div className="mt-[2.8cqw] flex flex-wrap gap-[0.6cqw]">
+                  <div className="mt-[2cqw] flex flex-wrap gap-[0.5cqw]">
                     {(study.badges ?? [{ icon: 'cart', text: study.sales }]).map((badge, b) => (
                       <p
                         key={badge.text}
-                        className="case-badge flex w-fit min-w-[14.1cqw] items-center justify-center gap-[0.55em] rounded-[0.55em] px-[0.95em] py-[0.7em] text-[length:max(11px,1.28cqw)] leading-[1.15] font-extrabold tracking-[-0.03em] text-white uppercase shadow-[0_0.4em_1em_#00000040]"
+                        className="case-badge flex w-fit min-w-[13cqw] items-center justify-center gap-[0.5em] rounded-[0.55em] px-[0.85em] py-[0.55em] text-[length:max(11px,1.18cqw)] leading-[1.15] font-extrabold tracking-[-0.03em] text-white uppercase shadow-[0_0.4em_1em_#00000040]"
                         style={{ backgroundImage: `linear-gradient(to right, ${dark}, ${main})`, '--i': b }}
                       >
                         <BadgeIcon name={badge.icon} />
@@ -119,30 +119,30 @@ export default function CaseStudyModal({ dialogRef, position, onMove: move }) {
                 )}
 
                 {study.steps && (
-                  <ol className="mt-[3.3cqw]">
+                  <ol className="mt-[2.2cqw]">
                     {study.steps.map(([name, text], i) => {
                       // The dots (and the line joining them) fade from the
                       // darkest colour to the palest down the list.
                       const dotAt = (n) => `color-mix(in srgb, ${dark}, ${accent} ${Math.round(100 * (n / Math.max(1, study.steps.length - 1)) ** 0.4)}%)`
                       return (
-                        <li key={name} style={{ '--i': i }} className="case-step relative flex gap-[1.5cqw] pb-[0.4cqw] last:pb-0 @max-[640px]:gap-3 @max-[640px]:pb-3">
+                        <li key={name} style={{ '--i': i }} className="case-step relative flex gap-[1.4cqw] pb-[0.55cqw] last:pb-0 @max-[640px]:gap-3 @max-[640px]:pb-3">
                           {i < study.steps.length - 1 && (
                             <span
                               aria-hidden="true"
-                              className="absolute top-[max(20px,2.8cqw)] bottom-0 left-[calc(max(20px,2.8cqw)/2-1px)] w-0.5"
+                              className="absolute top-[max(20px,2.5cqw)] bottom-0 left-[calc(max(20px,2.5cqw)/2-1px)] w-0.5"
                               style={{ backgroundImage: `linear-gradient(to bottom, ${dotAt(i)}, ${dotAt(i + 1)})` }}
                             />
                           )}
                           <span
                             aria-hidden="true"
-                            className="case-dot grid size-[max(20px,2.8cqw)] shrink-0 place-items-center rounded-full text-[length:max(10px,1.1cqw)] font-extrabold text-white"
+                            className="case-dot grid size-[max(20px,2.5cqw)] shrink-0 place-items-center rounded-full text-[length:max(10px,1.05cqw)] font-extrabold text-white"
                             style={{ backgroundColor: dotAt(i) }}
                           >
                             {i + 1}
                           </span>
-                          <span className="max-w-[36cqw] @max-[640px]:max-w-none">
-                            <strong className="block text-[length:max(12px,1.4cqw)] leading-[1.3] font-bold tracking-[-0.02em] text-[#545454]">{name}</strong>
-                            <span className="mt-[0.3cqw] block max-w-[32cqw] text-[length:max(12px,1.1cqw)] leading-[1.25] text-[#aaa] @max-[640px]:max-w-none">{text}</span>
+                          <span className="max-w-[41cqw] @max-[640px]:max-w-none">
+                            <strong className="block text-[length:max(12px,1.32cqw)] leading-[1.28] font-bold tracking-[-0.02em] text-[#545454]">{name}</strong>
+                            <span className="mt-[0.2cqw] block max-w-[39cqw] text-[length:max(12px,1.06cqw)] leading-[1.24] text-[#aaa] @max-[640px]:max-w-none">{text}</span>
                           </span>
                         </li>
                       )
@@ -152,7 +152,7 @@ export default function CaseStudyModal({ dialogRef, position, onMove: move }) {
               </div>
 
               <div
-                className="flex items-stretch justify-center p-[3.4cqw] @max-[640px]:order-first @max-[640px]:p-5"
+                className="flex min-h-0 items-stretch justify-center overflow-hidden p-[3.4cqw] @max-[640px]:order-first @max-[640px]:p-5"
                 style={{ backgroundImage: `linear-gradient(135deg, ${dark} 0%, ${main} 23%, ${accent} 56%, color-mix(in srgb, ${accent} 75%, white) 76%, #f8f8f8 100%)` }}
               >
                 {open && <Recording study={study} />}

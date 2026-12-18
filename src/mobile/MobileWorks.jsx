@@ -1,9 +1,9 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import CaseStudyModal from '../components/CaseStudyModal'
 import RibbonGradient from '../components/RibbonGradient'
 import { CASES, caseAt } from '../components/caseStudies'
 import useInView from '../hooks/useInView'
-import { m } from './units'
+import { m, MOBILE_PLATE_PIN } from './units'
 
 /*
  * Phone version of "Case Studies" matching desktop's WorksSection:
@@ -16,6 +16,9 @@ const MARQUEE_TEXT =
 const SLANT = 34 // m on a 390 screen: how far the strip drops left to right
 const STRIP = 38 // m: marquee strip thickness
 const DROP = `calc(100cqw * ${SLANT} / 390)`
+// How far Case Studies reaches up over Plate while Plate is pinned, so the
+// slanted marquee strip shows across 01..04 just like on desktop.
+const EDGE = `calc(${DROP} + ${m(22)})`
 const FOCUS_RING = 'focus-visible:outline-2 focus-visible:outline-offset-[3px] focus-visible:outline-[#a5192a]'
 const REACH = 3
 const prefersReducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -46,7 +49,7 @@ function CentreVideo({ study, playing, delay }) {
       className="pointer-events-none block aspect-[221/245] h-auto w-full object-cover object-top"
       src={study.video}
       poster={study.poster ?? study.still}
-      preload="auto"
+      preload={playing ? 'auto' : 'none'}
       muted
       loop
       playsInline
@@ -93,7 +96,7 @@ function WorkCard({ study, offset, dragOffset, isDragging, slideDuration, playin
             <img
               className="block aspect-[221/245] h-auto w-full object-cover object-top"
               src={still}
-              alt=""
+              alt={`${study.client}: ${study.title.join(" ")} preview`}
               width={720}
               height={798}
               loading="lazy"
@@ -107,7 +110,7 @@ function WorkCard({ study, offset, dragOffset, isDragging, slideDuration, playin
       <div className={`relative flex min-h-0 flex-1 flex-col pl-[8.4cqw] pr-[12cqw] pt-[9.5cqw] pb-[8cqw] ${centred ? 'pointer-events-none z-3' : 'z-1'}`}>
         <p className="text-[5.1cqw] leading-[1.2] font-semibold tracking-[-0.03em] text-[#222]">{study.client}</p>
         <p
-          className="mt-[2.15cqw] w-fit max-w-full bg-clip-text pr-[0.12em] text-[5.25cqw] leading-[0.83] font-semibold tracking-[-0.085em] text-transparent uppercase"
+          className="mt-[calc(2.15cqw-0.35em)] mb-[-0.15em] w-fit max-w-full bg-clip-text pt-[0.35em] pr-[0.12em] pb-[0.15em] text-[5.25cqw] leading-[0.83] font-semibold tracking-[-0.085em] text-transparent uppercase"
           style={{
             backgroundImage: `linear-gradient(${study.cardColors.length > 2 ? 'to bottom right' : 'to right'}, ${study.cardColors.join(', ')})`,
           }}
@@ -141,7 +144,22 @@ export default function MobileWorks() {
   const centreRef = useRef(null)
   const [position, setPosition] = useState(0)
   const [previewOpen, setPreviewOpen] = useState(false)
-  const [ref, inView] = useInView({ threshold: 0.15 })
+  const sectionRef = useRef(null)
+  const [inViewRef, inView] = useInView({ threshold: 0.15 })
+  const setRefs = useCallback((node) => {
+    sectionRef.current = node
+    inViewRef.current = node
+  }, [inViewRef])
+
+  useLayoutEffect(() => {
+    const section = sectionRef.current
+    if (!section) return
+    const observer = new ResizeObserver(() => {
+      section.style.setProperty('--height', `${section.offsetHeight}px`)
+    })
+    observer.observe(section)
+    return () => observer.disconnect()
+  }, [])
 
   const [dragOffset, setDragOffset] = useState(0)
   const [isDragging, setIsDragging] = useState(false)
@@ -247,15 +265,16 @@ export default function MobileWorks() {
   })
 
   return (
-    <>
+    <div className="mobile-root relative z-30" style={{ marginTop: `calc(0px - ${MOBILE_PLATE_PIN} - ${EDGE})` }}>
+      <div aria-hidden="true" style={{ height: MOBILE_PLATE_PIN }} />
       <div id="work" />
       <section
-        ref={ref}
+        ref={setRefs}
         aria-labelledby="work-heading"
-        className="mobile-root relative z-30 isolate overflow-hidden text-center text-[#222222]"
+        className="sticky isolate overflow-x-clip text-center text-[#222222]"
         style={{
           '--grid-u': m(1),
-          marginTop: `calc(-1 * (${DROP} + ${m(STRIP)}))`,
+          bottom: `calc(${EDGE} - var(--height, 120dvh))`,
           paddingTop: `calc(${DROP} + ${m(STRIP)} + ${m(34)})`,
           paddingBottom: m(52),
           clipPath: `polygon(0 0, 100% ${DROP}, 100% 100%, 0 100%)`,
@@ -375,6 +394,6 @@ export default function MobileWorks() {
 
         <CaseStudyModal dialogRef={dialogRef} position={position} onMove={(by) => setPosition((p) => p + by)} />
       </section>
-    </>
+    </div>
   )
 }

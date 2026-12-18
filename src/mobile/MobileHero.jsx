@@ -4,6 +4,8 @@ import BurningText from '../components/BurningText'
 import FireCanvas from '../components/FireCanvas'
 import VinylToggle from './VinylToggle'
 import { m } from './units'
+import { bookCall, HIRE_URL } from '../booking'
+import { ALT } from '../seo/content'
 
 /*
  * Phone version of the hero. The desktop hero is a 1920 × 1080 artboard; here
@@ -26,7 +28,7 @@ const WATERMARK_TEXTURE = `url("data:image/svg+xml,${encodeURIComponent(
 
 const fade = (ms) => ({ '--fade-delay': `${ms}ms` })
 
-export default function MobileHero({ onViewPortfolio, onHire }) {
+export default function MobileHero({ onViewPortfolio }) {
   const [portraitFailed, setPortraitFailed] = useState(false)
   const [ready, setReady] = useState(false)
   useEffect(() => {
@@ -48,23 +50,18 @@ export default function MobileHero({ onViewPortfolio, onHire }) {
   }
 
   useEffect(() => {
-    let timer
-    const start = () => {
-      timer = setTimeout(preloadMusic, 1500)
-    }
-    if (document.readyState === 'complete') start()
-    else window.addEventListener('load', start, { once: true })
-    return () => {
-      clearTimeout(timer)
-      window.removeEventListener('load', start)
-    }
-  }, [])
+    if (soundOn) preloadMusic()
+  }, [soundOn])
 
   // With sound on, the music plays while a button is held.
   useEffect(() => {
     if (ctaActive && soundOn) playMusic()
     else pauseMusic()
   }, [ctaActive, soundOn])
+
+  // The hero is removed the moment the visitor moves on: don't leave a held-button
+  // tune running (no-op once "view my portfolio" has committed to the music).
+  useEffect(() => () => pauseMusic(), [])
 
   const soundLocked = useSyncExternalStore(subscribe, getSnapshot).locked
 
@@ -163,7 +160,7 @@ export default function MobileHero({ onViewPortfolio, onHire }) {
               src="/hero-portrait.webp"
               fetchPriority="high"
               decoding="async"
-              alt="Jenesia Red — Funnel Builder and AI Creatives Designer"
+              alt={ALT.hero}
               onLoad={() => setReady(true)}
               onError={() => {
                 setPortraitFailed(true)
@@ -193,13 +190,15 @@ export default function MobileHero({ onViewPortfolio, onHire }) {
         style={{ bottom: `calc(${m(26)} + env(safe-area-inset-bottom, 0px))`, gap: m(14) }}
       >
         <a
-          href="#contact"
-          onClick={(e) => {
-            e.preventDefault()
-            onHire()
-          }}
+          href={HIRE_URL}
+          target="_blank"
+          rel="noreferrer"
           {...ctaHandlers}
-          className="hero-fade cta-ring inline-flex items-center justify-center bg-brand-red/76 backdrop-blur-md font-extrabold whitespace-nowrap text-white uppercase active:bg-brand-red-dark"
+          onClick={(e) => {
+            setCtaActive(false)
+            bookCall(e)
+          }}
+          className="hero-fade cta-ring inline-flex items-center justify-center bg-brand-red font-extrabold whitespace-nowrap text-white uppercase active:bg-brand-red-dark"
           style={{
             ...fade(0),
             width: m(250),

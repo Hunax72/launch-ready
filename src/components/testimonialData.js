@@ -1,5 +1,5 @@
 import chad from '../assets/testimonials/chad.webp'
-import peter from '../assets/testimonials/peter.webp'
+import peter from '../assets/testimonials/peter-avatar.webp'
 import marina from '../assets/testimonials/marina.webp'
 import eszter from '../assets/testimonials/eszter.webp'
 import dannie from '../assets/testimonials/Dannie French.webp'

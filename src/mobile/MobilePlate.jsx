@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import useInView from '../hooks/useInView'
 import portrait from '../assets/picsection5.webp'
-import { m } from './units'
+import { m, MOBILE_PLATE_PIN } from './units'
+import { ALT } from '../seo/content'
 
 /*
  * Phone version of "Here's everything I'm taking off your plate...": the same
@@ -101,7 +102,7 @@ export default function MobilePlate() {
       className="mobile-root relative z-20"
       style={{
         marginTop: 'clamp(calc(-116 * var(--m)), calc(635 * var(--m) - 100dvh), calc(-24 * var(--m)))',
-        height: `calc(100dvh + ${m(440)})`,
+        height: `calc(100dvh + ${MOBILE_PLATE_PIN})`,
       }}
     >
       <section
@@ -186,9 +187,9 @@ export default function MobilePlate() {
         {/* As on desktop, her portrait anchors to the bottom; MobileWorks's slanted
             marquee strip slides cleanly over the lower edge with zero seam. */}
         <div className="pointer-events-none relative flex-1 select-none" style={{ minHeight: m(200), marginInline: m(-24) }}>
-          <img
+          <img loading="lazy" decoding="async"
             src={portrait}
-            alt="Jenesia Red holding a red telephone"
+            alt={ALT.telephone}
             width={1200}
             height={1636}
             className="absolute right-0 bottom-0 block w-auto max-w-none"

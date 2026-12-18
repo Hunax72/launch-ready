@@ -1,0 +1,64 @@
+import Lyrics from './components/Lyrics'
+import MusicPlayer from './components/MusicPlayer'
+import LetsTalkButton from './components/LetsTalkButton'
+import HeroSection from './components/HeroSection'
+import HonestSection from './components/HonestSection'
+import PerfectFitBand from './components/PerfectFitBand'
+import PlateSection from './components/PlateSection'
+import PortfolioSection from './components/PortfolioSection'
+import ProofSection from './components/ProofSection'
+import WorksSection from './components/WorksSection'
+import ContactSection from './components/ContactSection'
+
+/*
+ * The desktop (landscape) page. App.jsx loads it only on screens that show it,
+ * so phones don't download it (and the other way round).
+ */
+export default function DesktopApp({ activeSection, settled, setSettled, pageRef, enterSite }) {
+  return (
+    <main className="relative h-dvh w-screen overflow-hidden bg-white">
+      <div
+        className={
+          settled
+            ? 'flex h-full w-screen'
+            : 'flex h-full w-[200vw] transition-transform duration-700 ease-[cubic-bezier(0.76,0,0.24,1)] will-change-transform'
+        }
+        style={
+          settled
+            ? undefined
+            : { transform: `translate3d(-${activeSection * 100}vw, 0, 0)` }
+        }
+        onTransitionEnd={(e) => {
+          if (e.target === e.currentTarget && activeSection === 1) setSettled(true)
+        }}
+      >
+        {!settled && <HeroSection onViewPortfolio={enterSite} />}
+
+        {/* The rest of the site scrolls vertically. Sections size themselves
+            from this panel's width (container query units). */}
+        <div
+          ref={pageRef}
+          tabIndex={-1}
+          className="no-scrollbar h-full w-screen shrink-0 overflow-x-hidden overflow-y-auto outline-none motion-safe:scroll-smooth [container-type:inline-size]"
+        >
+          <PortfolioSection active={activeSection === 1} />
+          {/* One dark stage behind these sections so the glow flows across them */}
+          <div className="intro-stage">
+            <PerfectFitBand />
+            <ProofSection />
+            <HonestSection />
+            <PlateSection />
+          </div>
+          <WorksSection />
+          <ContactSection />
+        </div>
+      </div>
+
+      {/* Sticky "Let's talk" pill: portfolio only; hides while scrolling, pops back on pause */}
+      {activeSection === 1 && <LetsTalkButton />}
+      {/* Appears once the visitor enters the site; the hero's music carries on */}
+      <MusicPlayer />
+      <Lyrics />
+    </main>
+  )
+}

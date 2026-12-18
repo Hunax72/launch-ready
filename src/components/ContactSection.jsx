@@ -4,9 +4,9 @@ import BurningText from './BurningText'
 import FireCanvas from './FireCanvas'
 import useInView from '../hooks/useInView'
 import useMagnet from '../hooks/useMagnet'
+import { CONSULTATION_URL, HIRE_URL, openBooking } from '../booking'
+import { ALT } from '../seo/content'
 
-const CONTACT_URL = 'https://api.leadconnectorhq.com/widget/booking/nz8NI6t9QtGbIHRUxngu'
-const CONSULTATION_URL = 'https://api.leadconnectorhq.com/widget/booking/Ks5zbhNm9rIxqTHmR2MU'
 const BUTTON_MAGNET = { padding: 100, strength: 8, stiffness: 170, damping: 16, tilt: 6 }
 
 // A small, fixed set of embers: only transform and opacity animate.
@@ -67,6 +67,18 @@ export default function ContactSection() {
     },
   }
 
+  // Opening the calendar ends the hover effects (and the hover's music).
+  const book = (e, url, title) => {
+    openBooking(e, url, title)
+    if (!e.defaultPrevented) return // opened in a new tab instead
+    clearTimeout(stopTimer.current)
+    setHovered(false)
+    if (startedByHover.current) {
+      stopMusic()
+      startedByHover.current = false
+    }
+  }
+
   return (
     <section ref={sectionRef} id="contact" className="contact-section" aria-labelledby="contact-heading" data-burning={burning || undefined}>
       <div className="contact-glow" aria-hidden="true" />
@@ -85,9 +97,9 @@ export default function ContactSection() {
           {SPARKS.map((style, i) => <i key={i} className="contact-spark" style={style} />)}
         </div>
       )}
-      <img
+      <img loading="lazy"
         src="/hero-portrait-hover.webp"
-        alt="Jenesia Red wearing red sunglasses"
+        alt={ALT.heroShades}
         className="contact-portrait"
         data-beating={animated || undefined}
         decoding="sync"
@@ -114,9 +126,10 @@ export default function ContactSection() {
         <div className="contact-actions">
           <a
             ref={hireRef}
-            href={CONTACT_URL}
+            href={HIRE_URL}
             target="_blank"
             rel="noreferrer"
+            onClick={(e) => book(e, HIRE_URL, 'Hire Me — Book a Call')}
             {...ctaHoverEvents}
             className="contact-button contact-primary cta-ring"
           >
@@ -128,6 +141,7 @@ export default function ContactSection() {
             href={CONSULTATION_URL}
             target="_blank"
             rel="noreferrer"
+            onClick={(e) => book(e, CONSULTATION_URL, '1:1 Private Consultation')}
             {...ctaHoverEvents}
             className="contact-button contact-secondary"
           >

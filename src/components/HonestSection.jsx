@@ -19,6 +19,9 @@ import portraitCard from '../assets/picsection4-card.webp'
 import { PANEL } from './panel'
 import RedString from './RedString'
 import { SPLIT, STRING, STRING_BOTTOM, STRING_TOP, stringTip } from './fateString'
+import { PLATE_HEIGHT } from './plate'
+import { bookCall, HIRE_URL } from '../booking'
+import { ALT } from '../seo/content'
 
 /*
  * "Know me Personally..." → "Let's be honest..."
@@ -215,7 +218,7 @@ const MOTHERHOOD_STORY = "One of my biggest roles and greatest blessings is bein
 
 const PERSONAL_CARDS = [
   {
-    image: yoga, face: [54, 113], title: 'Yoga', detailTitle: 'Yoga Is My Happy Place',
+    image: yoga, face: [54, 113], title: 'Yoga', alt: ALT.cardYoga, detailTitle: 'Yoga Is My Happy Place',
     description: 'A little movement, a little me-time.',
     story: "I absolutely love yoga! It's one of my favorite ways to slow down, move my body, clear my mind, and reconnect with myself. Between work, motherhood, and everything in between, yoga is my little reminder to pause, breathe, and find my balance.",
     back: { src: yogaBack, ratio: 1400 / 1322 },
@@ -223,7 +226,7 @@ const PERSONAL_CARDS = [
     x: 460, y: 797, width: 178, slide: -55, lean: 15, turn: 11, spin: -11, depth: 450,
   },
   {
-    image: biggestWhy, face: [97, 173], title: 'My Biggest Why',
+    image: biggestWhy, face: [97, 173], title: 'My Biggest Why', alt: ALT.cardWhy,
     description: 'Mom first, dreamer always.',
     story: MOTHERHOOD_STORY,
     back: { src: whyBack, ratio: 1400 / 1313 },
@@ -231,7 +234,7 @@ const PERSONAL_CARDS = [
     x: 528, y: 475, width: 166, slide: -65, lean: 9, turn: -20, spin: -8, depth: 450,
   },
   {
-    image: travel, face: [398, 231], title: 'City of Love',
+    image: travel, face: [398, 231], title: 'City of Love', alt: ALT.cardCity,
     description: 'A local with a love for good food.',
     story: "I'm from Iloilo City, the City of Love! But did you know it's also recognized as a UNESCO Creative City of Gastronomy? From La Paz Batchoy to Pancit Molo, this city has a food culture worth celebrating. If you're a foodie or planning to visit, I already have a few local favorites to share!",
     back: { src: cityBack, ratio: 1400 / 1310 },
@@ -239,7 +242,7 @@ const PERSONAL_CARDS = [
     x: 1196, y: 430, width: 254, slide: 55, lean: 12, turn: -14, spin: -5, depth: 940, front: true,
   },
   {
-    image: pets, face: [0, 210], title: 'Lexy & Katana',
+    image: pets, face: [0, 210], title: 'Lexy & Katana', alt: ALT.cardPets,
     description: 'My furry little sidekicks.',
     story: "Meet Lexy, my half-Persian, half-British Shorthair kitty, and Katana, my adorable Shih Tzu! They're my little bundles of joy, professional attention-seekers, and sometimes the biggest distractions during work hours. Fellow fur parents, you get it!",
     back: { src: petsBack, ratio: 1400 / 1302 },
@@ -583,6 +586,12 @@ export default function HonestSection() {
       )
       setScrollFade(musicLevel, musicLevel === 0)
 
+      // Fit the slide to the visible height: on taller 16:10 laptops (MacBook Air)
+      // extend the starting panel bottom to the viewport floor so no dark strip peeks under it.
+      const viewH = scroller.clientHeight / unit
+      const panelFromBottom = Math.max(PANEL_FROM.bottom, viewH)
+      const fit = Math.min(viewH, panelFromBottom) / SLIDE_HEIGHT
+
       // Panel
       const L = lerp(PANEL_FROM.left, PANEL_TO.left, e)
       // The top edge comes down sooner, so her head rises above the panel
@@ -590,9 +599,10 @@ export default function HonestSection() {
       const eTop = easeOut(p)
       const T = lerp(PANEL_FROM.top, PANEL_TO.top, eTop)
       const R = lerp(PANEL_FROM.right, PANEL_TO.right, e)
-      const B = lerp(PANEL_FROM.bottom, PANEL_TO.bottom, e)
+      const B = lerp(panelFromBottom, PANEL_TO.bottom, e)
       const rTop = lerp(PANEL_FROM.rTop, PANEL_TO.rTop, eTop)
-      const rBottom = lerp(PANEL_FROM.rBottom, PANEL_TO.rBottom, e)
+      const rStartBottom = viewH > PANEL_FROM.bottom ? 0 : PANEL_FROM.rBottom
+      const rBottom = lerp(rStartBottom, PANEL_TO.rBottom, e)
       // The box: the white panel and both photos, clipped together to the
       // panel's sides and bottom (one clip edge, so no light seam can show
       // between the photo and the panel). Her head rises above the top.
@@ -651,10 +661,7 @@ export default function HonestSection() {
           })
         }
       }
-      // Fit the slide to the visible height: pinned at the top of the page
-      // panel, only its first `viewH / unit` Canva px are visible.
-      const viewH = scroller.clientHeight / unit
-      const fit = Math.min(viewH, PANEL_FROM.bottom) / SLIDE_HEIGHT
+      // (layers below reuse the `fit` computed above for `panelFromBottom`)
       for (const layer of [backRef.current, frontRef.current]) {
         layer.style.setProperty('--intro-exit-distance', u(960 * easeInOut(introExit)))
         Object.assign(layer.style, {
@@ -763,6 +770,8 @@ export default function HonestSection() {
       // Measured from the bottom of the scroll stretch (where the section ends
       // up once unpinned), the same point the next section measures its part
       // of the string from, so the two halves always meet.
+      const platePinned = rect.bottom <= window.innerHeight - PLATE_HEIGHT * unit
+      stringRef.current?.setVisible(!platePinned)
       stringRef.current?.reveal(stringTip(rect.bottom - HEIGHT * unit, unit))
     }
     const onScroll = () => {
@@ -819,7 +828,7 @@ export default function HonestSection() {
           }}
         >
           <span className="know-card-face">
-            <img src={card.image} alt="" draggable="false" />
+            <img loading="lazy" decoding="async" src={card.image} alt={card.alt} draggable="false" />
           </span>
         </button>
         {/* The card's back: it flips to this once the page has zoomed in */}
@@ -829,7 +838,7 @@ export default function HonestSection() {
             data-story={card.title}
             style={{ width: 394 * card.back.ratio, height: 394, margin: `-197px 0 0 ${-197 * card.back.ratio}px` }}
           >
-            <img src={card.back.src} alt={`${card.detailTitle ?? card.title}: ${card.story}`} draggable="false" />
+            <img loading="lazy" decoding="async" src={card.back.src} alt={`${card.detailTitle ?? card.title}: ${card.story}`} draggable="false" />
             <p className="know-story-back">click anywhere to go back &gt;</p>
           </div>
         ) : (
@@ -1006,10 +1015,10 @@ export default function HonestSection() {
           </div>
 
           {/* The portrait: the Funnels pose, which changes to the Know-me one */}
-          <img
+          <img loading="lazy" decoding="async"
             ref={introPortraitRef}
             src={portraitBig}
-            alt="Portrait of Jenesia Red"
+            alt={ALT.thoughtful}
             className="intro-portrait absolute max-w-none select-none"
             style={{ width: u(BIG.width) }}
           />
@@ -1023,11 +1032,11 @@ export default function HonestSection() {
             }}
           >
             {/* The smiling, hand-on-chin portrait */}
-            <img
+            <img loading="lazy" decoding="async"
               ref={knowImgRef}
               hidden
               src={portraitKnowMe}
-              alt="Jenesia Red smiling, hand at her chin"
+              alt={ALT.wink}
               className="know-portrait absolute max-w-none select-none"
               style={{ left: u(KNOW_ME.left), top: u(KNOW_ME.top), width: u(KNOW_ME.width), transformOrigin: `${u(BIG_ANCHOR.x - BIG.left - KNOW_ME.left)} ${u(BIG_ANCHOR.y - BIG.top - KNOW_ME.top)}` }}
             />
@@ -1044,10 +1053,10 @@ export default function HonestSection() {
           >
             {personalCards(true)}
           </div>
-          <img
+          <img loading="lazy" decoding="async"
             ref={cardRef}
             src={portraitCard}
-            alt="Jenesia Red"
+            alt={ALT.chair}
             className="photo-in absolute max-w-none select-none"
             style={{ top: u(CARD.top - CLIP_TOP), width: u(CARD.width) }}
           />
@@ -1060,7 +1069,10 @@ export default function HonestSection() {
           >
             <a
               ref={hireRef}
-              href="#contact"
+              href={HIRE_URL}
+              target="_blank"
+              rel="noreferrer"
+              onClick={bookCall}
               className="cta-ring pointer-events-auto absolute inline-flex items-center justify-center bg-brand-red font-extrabold whitespace-nowrap text-white uppercase transition-[background-color] duration-200 hover:bg-brand-red-dark"
               style={{
                 left: u(BUTTON.cx - BUTTON.w / 2),

@@ -2,6 +2,7 @@ import proofRow from '../assets/testimonials-proof.webp'
 import portrait from '../assets/picsection 2.webp'
 import useInView from '../hooks/useInView'
 import { m } from './units'
+import { ALT } from '../seo/content'
 
 /*
  * Phone version of "It worked every single time": the light panel with the
@@ -52,9 +53,9 @@ export default function MobileProof() {
             className="absolute rounded-full"
             style={{ left: '16%', bottom: '2%', width: '74%', height: m(34), background: 'radial-gradient(ellipse, #23232360, transparent 69%)' }}
           />
-          <img
+          <img loading="lazy" decoding="async"
             src={portrait}
-            alt="Jenesia seated on the floor in a black blazer and burgundy boots"
+            alt={ALT.seated}
             className="relative ml-auto block w-[92%] select-none"
             style={{ maxWidth: m(380) }}
           />
@@ -88,7 +89,7 @@ export default function MobileProof() {
             boxShadow: `0 ${m(16)} ${m(38)} ${m(2)} rgb(0 0 0 / 16%)`,
           }}
         >
-          <img src={proofRow} alt="100+ creators helped" className="block" style={{ height: m(37.2), marginLeft: m(-1.5) }} />
+          <img loading="lazy" decoding="async" src={proofRow} alt={ALT.creators} className="block" style={{ height: m(37.2), marginLeft: m(-1.5) }} />
           <p style={{ marginTop: m(14), fontSize: 'var(--fs-body)', lineHeight: 1.35, letterSpacing: '-0.025em' }}>
             Now you just need to plug into the exact landing page system I&rsquo;ve used to help 100+ creators sell their offers, consistently and confidently.
           </p>

@@ -1,9 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import introVideo from '../assets/Jenesia Red - Rebranding(1) Red Bg Intro-2.mp4'
-import loopVideo from '../assets/loop-light-seamless.mp4'
+import introAv1 from '../assets/Jenesia Red - Rebranding(1) Red Bg Intro-2.mp4'
+import loopAv1 from '../assets/loop-light-seamless.mp4'
+import introH264 from '../assets/desktop-intro-h264.mp4'
+import loopH264 from '../assets/desktop-loop-h264.mp4'
 import useMagnet from '../hooks/useMagnet'
 import useParallax from '../hooks/useParallax'
 import Signature from './Signature'
+import { bookCall, HIRE_URL } from '../booking'
 
 
 /*
@@ -14,6 +17,13 @@ import Signature from './Signature'
  * design (all numbers are Canva pixels, `--u` = one pixel).
  */
 const u = (n) => `calc(${n} * var(--u))`
+
+// The clips are AV1 (10-bit, so the red gradient stays smooth). Safari can only
+// play that on newer chips, so elsewhere it gets H.264 copies: rebuild those
+// if the clips change.
+const AV1 = document.createElement('video').canPlayType('video/mp4; codecs="av01.0.09M.10"') !== ''
+const introVideo = AV1 ? introAv1 : introH264
+const loopVideo = AV1 ? loopAv1 : loopH264
 
 // Second in the video at which the copy fades in…
 const REVEAL_AT = 1
@@ -373,7 +383,10 @@ export default function PortfolioSection({ active }) {
           <div className="absolute inset-0" style={reveal(6)}>
             <a
               ref={hireRef}
-              href="#contact"
+              href={HIRE_URL}
+              target="_blank"
+              rel="noreferrer"
+              onClick={bookCall}
               className="absolute inline-flex items-center justify-center font-extrabold whitespace-nowrap text-white uppercase transition-[background-color] duration-200 hover:bg-brand-red-dark"
               style={{
                 left: u(86),

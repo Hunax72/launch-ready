@@ -150,7 +150,7 @@ export default function Testimonials({ shown = true }) {
                   className="shrink-0 rounded-full bg-white"
                   style={{ padding: u(3), border: `${u(1.5)} solid #6f6f6f` }}
                 >
-                  <img src={card.avatar} alt="" width="120" height="120" loading="lazy" className="block rounded-full object-cover" style={{ width: u(46), height: u(46) }} />
+                  <img src={card.avatar} alt={`Photo of ${card.name}`} width="120" height="120" loading="lazy" className="block rounded-full object-cover" style={{ width: u(46), height: u(46) }} />
                 </span>
                 <span style={{ lineHeight: 1.25 }}>
                   <strong className="block font-semibold" style={{ fontSize: u(21) }}>{card.name}</strong>

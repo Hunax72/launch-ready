@@ -3,6 +3,8 @@ import { commitSilently, getSnapshot, keepPlaying, pauseMusic, playMusic, preloa
 import useMagnet from '../hooks/useMagnet'
 import BurningText from './BurningText'
 import FireCanvas from './FireCanvas'
+import { bookCall, HIRE_URL } from '../booking'
+import { ALT } from '../seo/content'
 
 /*
  * The hero is laid out on a fixed 1920 × 1080 artboard — the same size as the
@@ -43,7 +45,7 @@ const WATERMARK_TEXTURE = `url("data:image/svg+xml,${encodeURIComponent(
   </svg>`,
 )}")`
 
-export default function HeroSection({ onViewPortfolio, onHire }) {
+export default function HeroSection({ onViewPortfolio }) {
   const [portraitFailed, setPortraitFailed] = useState(false)
   // Everything blurs in together, once the portrait has loaded (or after a
   // short wait, so a slow connection doesn't hold the page back).
@@ -67,21 +69,11 @@ export default function HeroSection({ onViewPortfolio, onHire }) {
   }
   // Music plays while a button is hovered, pauses on leave, and (once the
   // portfolio button is clicked) keeps playing after the hero is gone.
-  // The 1.4 MB track is fetched a moment after the page has finished loading,
-  // so it never competes with the portrait and fonts for the first paint.
-  // (Hovering a button before then still starts it: playMusic loads it too.)
+  // The 1.4 MB track is only fetched once the sound is switched on (or the
+  // player's play button is pressed), so it costs silent visitors nothing.
   useEffect(() => {
-    let timer
-    const start = () => {
-      timer = setTimeout(preloadMusic, 1500)
-    }
-    if (document.readyState === 'complete') start()
-    else window.addEventListener('load', start, { once: true })
-    return () => {
-      clearTimeout(timer)
-      window.removeEventListener('load', start)
-    }
-  }, [])
+    if (soundOn) preloadMusic()
+  }, [soundOn])
 
   useEffect(() => {
     if (ctaActive && soundOn) playMusic()
@@ -267,7 +259,7 @@ export default function HeroSection({ onViewPortfolio, onHire }) {
                 src="/hero-portrait.webp"
                 fetchPriority="high"
                 decoding="async"
-                alt="Jenesia Red — Funnel Builder and AI Creatives Designer"
+                alt={ALT.hero}
                 onLoad={() => setReady(true)}
                 onError={() => {
                   setPortraitFailed(true)
@@ -307,16 +299,14 @@ export default function HeroSection({ onViewPortfolio, onHire }) {
         {/* CTAs */}
         <a
           ref={hireRef}
-          href="#contact"
-          onClick={
-            onHire
-              ? (e) => {
-                  e.preventDefault()
-                  onHire()
-                }
-              : undefined
-          }
+          href={HIRE_URL}
+          target="_blank"
+          rel="noreferrer"
           {...ctaHandlers}
+          onClick={(e) => {
+            setCtaActive(false)
+            bookCall(e)
+          }}
           className="hero-fade cta-ring absolute inline-flex items-center justify-center bg-brand-red font-extrabold whitespace-nowrap text-white uppercase transition-[background-color] duration-200 hover:bg-brand-red-dark"
           style={{
             ...fade(0),

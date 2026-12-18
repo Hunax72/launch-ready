@@ -9,6 +9,7 @@ import Testimonials from './Testimonials'
 import SwapStage from './SwapStage'
 import useInView from '../hooks/useInView'
 import proofRow from '../assets/testimonials-proof.webp'
+import { ALT } from '../seo/content'
 
 const u = (n) => `calc(${n} * var(--u))`
 // How far this section reaches up over the one before it (its slanted edge).
@@ -56,7 +57,7 @@ function CentreVideo({ study, playing, delay }) {
       className="pointer-events-none block aspect-[420/460] h-auto w-full object-cover object-top"
       src={study.video}
       poster={study.poster ?? study.still}
-      preload="auto"
+      preload={playing ? 'auto' : 'none'}
       muted
       loop
       playsInline
@@ -98,7 +99,7 @@ function WorkCard({ study, offset, dragOffset, isDragging, slideDuration, playin
             <img
               className="block aspect-[221/245] h-auto w-full object-cover object-top"
               src={still}
-              alt=""
+              alt={`${study.client}: ${study.title.join(" ")} preview`}
               width={720}
               height={798}
               loading="lazy"
@@ -114,7 +115,7 @@ function WorkCard({ study, offset, dragOffset, isDragging, slideDuration, playin
         <p className="text-[5.05cqw] leading-[1.2] font-semibold tracking-[-0.03em] text-[#222]">{study.client}</p>
         {/* One gradient runs left to right across the whole title */}
         <p
-          className="mt-[2.15cqw] w-fit max-w-full bg-clip-text pr-[0.12em] text-[5.2cqw] leading-[0.83] font-semibold tracking-[-0.085em] text-transparent uppercase"
+          className="mt-[calc(2.15cqw-0.35em)] mb-[-0.15em] w-fit max-w-full bg-clip-text pt-[0.35em] pr-[0.12em] pb-[0.15em] text-[5.2cqw] leading-[0.83] font-semibold tracking-[-0.085em] text-transparent uppercase"
           style={{ backgroundImage: `linear-gradient(${study.cardColors.length > 2 ? 'to bottom right' : 'to right'}, ${study.cardColors.join(', ')})` }}
         >
           {study.card.lines[0]}
@@ -324,7 +325,7 @@ export default function WorksSection() {
           // Nothing above the slant, so the list behind stays clickable
           clipPath: `polygon(0 0, 100% ${EDGE}, 100% 100%, 0 100%)`,
         }}
-        className="works-tu sticky isolate min-h-[calc(100svh+12.6cqw)] pt-[clamp(110px,calc(12.6cqw+5*var(--k)),340px)] pb-[clamp(24px,calc(2.4*var(--k)),46px)] [--k:min(0.82cqw,1.65svh)] text-center text-[#222222]"
+        className="works-tu sticky isolate flex flex-col min-h-[calc(100svh+12.6cqw)] pt-[calc(12.6cqw+90*var(--tu))] pb-[clamp(24px,calc(2.4*var(--k)),46px)] [--k:min(0.82cqw,1.65svh)] text-center text-[#222222]"
         aria-labelledby="work-heading"
       >
         <div
@@ -374,7 +375,7 @@ export default function WorksSection() {
           onPointerCancel={endDrag}
           onClickCapture={handleClickCapture}
           style={enter(1)}
-          className="relative grid touch-pan-y select-none cursor-grab active:cursor-grabbing justify-items-center overflow-clip pt-[clamp(22px,calc(2.4*var(--k)),46px)] pb-[clamp(36px,calc(5.2*var(--k)),100px)] [--card-width:clamp(180px,calc(16.7*var(--k)),360px)] [--card-radius:clamp(16px,calc(1.55*var(--k)),28px)] [mask-image:linear-gradient(to_right,transparent_1%,black_15%,black_85%,transparent_99%)] motion-reduce:!opacity-100 motion-reduce:!transform-none motion-reduce:!transition-none"
+          className="relative mt-auto grid touch-pan-y select-none cursor-grab active:cursor-grabbing justify-items-center overflow-clip pt-[clamp(22px,calc(2.4*var(--k)),46px)] pb-[clamp(36px,calc(5.2*var(--k)),100px)] [--card-width:clamp(180px,calc(16.7*var(--k)),360px)] [--card-radius:clamp(16px,calc(1.55*var(--k)),28px)] [mask-image:linear-gradient(to_right,transparent_1%,black_15%,black_85%,transparent_99%)] motion-reduce:!opacity-100 motion-reduce:!transform-none motion-reduce:!transition-none"
         >
           {Array.from({ length: REACH * 2 + 1 }, (_, i) => {
             const offset = i - REACH
@@ -401,7 +402,7 @@ export default function WorksSection() {
           })}
         </div>
         <button
-          className={`cursor-pointer px-3 py-2 text-[length:clamp(12px,calc(0.9*var(--k)),17px)] tracking-[0.2em] text-[#222222] hover:no-underline motion-reduce:!opacity-100 motion-reduce:!transform-none motion-reduce:!transition-none ${FOCUS_RING}`}
+          className={`cursor-pointer self-center mb-auto px-3 py-2 text-[length:clamp(12px,calc(0.9*var(--k)),17px)] tracking-[0.2em] text-[#222222] hover:no-underline motion-reduce:!opacity-100 motion-reduce:!transform-none motion-reduce:!transition-none ${FOCUS_RING}`}
           style={enter(2)}
           type="button"
           onClick={openPreview}
@@ -449,7 +450,7 @@ export default function WorksSection() {
                   Take a look at what they have to say.
                 </p>
                 <div className="testi-proof">
-                  <img src={proofRow} alt="100+ creators helped" className="testi-proof-img" />
+                  <img src={proofRow} alt={ALT.creators} className="testi-proof-img" />
                 </div>
               </header>
               <Testimonials shown={shown} />
