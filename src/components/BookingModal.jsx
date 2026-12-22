@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { closeBooking, getBooking, subscribe } from '../booking'
+import { trackCustomPixel } from '../metaPixel'
 
 /*
  * Modal dialog displaying a LeadConnector booking widget inline on the page
@@ -75,6 +76,11 @@ export default function BookingModal() {
                   href={booking.url}
                   target="_blank"
                   rel="noreferrer"
+                  onClick={() =>
+                    trackCustomPixel('BookingOpenNewTab', {
+                      content_name: booking.title,
+                    })
+                  }
                   className="text-xs font-medium text-[#666] underline decoration-black/20 underline-offset-2 transition-colors hover:text-[#171717]"
                 >
                   Open in new tab ↗
